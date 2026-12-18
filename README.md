@@ -549,7 +549,7 @@ Sources/
   RedOSCore/      engine, policy, System One/Two, research, diagrams, routines, MCP (no UI)
   RedOSActions/   Mac actions: apps, input, Accessibility screen reading, shell
   RedOSVoice/     speech recognition and synthesis
-  RedOSWakeWord/  openWakeWord on ONNX Runtime (built with REDOS_ONNXRUNTIME=1; otherwise the wake word is off)
+  RedOSWakeWord/  openWakeWord on Core ML (models converted by scripts/convert-wakeword.py)
   RedOS/          menu bar app: notch island (panel, agent steps, notes), settings, setup, updates
   RedOSEval/      evaluation tool for routing accuracy and latency
 Tests/            unit and live tests (Swift Testing)
@@ -628,8 +628,8 @@ Third-party components:
 
 - [Mermaid](https://github.com/mermaid-js/mermaid) 11.17.2 — MIT, bundled in `Resources/Mermaid` with its
   [license](Resources/Mermaid/LICENSE).
-- [openWakeWord](https://github.com/dscripka/openWakeWord) feature models — Apache 2.0, in `Resources/WakeWord`.
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime) — MIT, only in builds with `REDOS_ONNXRUNTIME=1` (the wake word).
+- [openWakeWord](https://github.com/dscripka/openWakeWord) feature models — Apache 2.0, ONNX originals in
+  `Resources/WakeWordONNX`, converted to Core ML in `Resources/WakeWord` by `scripts/convert-wakeword.py`.
 - [Sparkle](https://sparkle-project.org) — MIT.
 - Local models run through [Ollama](https://ollama.com); Gemma models are subject to the
   [Gemma terms of use](https://ai.google.dev/gemma/terms).

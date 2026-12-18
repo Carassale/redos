@@ -13,7 +13,7 @@ controlla il Mac (mouse, tastiera, app, terminale, CLI).
 | Build | SwiftPM + `Makefile` (Xcode non richiesto) |
 | Firma | Certificato self-signed stabile (`make cert`). Niente Developer ID / notarizzazione per ora |
 | Lingue | UI e comandi multilingua configurabili: `en` (base) + `it`, estendibili aggiungendo `*.lproj` e locale STT |
-| Wake word | openWakeWord (ONNX Runtime, on-device) |
+| Wake word | openWakeWord (Core ML, on-device; converted from ONNX) |
 | System One | Protocollo Jev. Decisione dell'azione su Ollama dai logprob del modello; in parallelo Jev (OpenJev su Codiv o server Jev) per il tipo di richiesta. LocalJev rimosso in M10 |
 | System Two | Cloud opzionale (GitHub Models/Copilot, Claude, OpenAI, Gemini) o modello locale on-demand |
 | Repo | GitHub, pubblico |

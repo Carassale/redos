@@ -8,3 +8,4 @@ eval/runs/
 *.p12
 *.pem
 .env
+.venv-wakeword/

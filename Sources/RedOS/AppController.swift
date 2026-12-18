@@ -206,7 +206,7 @@ final class AppController {
                 throw WakeWordError.modelNotFound
             }
             let wakeWord = try WakeWordListener(
-                model: models.appending(path: "hey_red.onnx"), featureModels: models,
+                model: models.appending(path: "hey_red.mlpackage"), featureModels: models,
                 threshold: Float(settings.wakeWordThreshold)
             )
             wakeWord.onDetect = { [weak self] in self?.commandPanel.startListening(handsFree: true) }

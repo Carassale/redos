@@ -1,0 +1,8 @@
+# Versions used to convert Resources/WakeWord/*.onnx to Core ML (scripts/convert-wakeword.py).
+# Python 3.12: uv venv -p 3.12 .venv-wakeword && uv pip install -p .venv-wakeword -r scripts/wakeword-requirements.txt
+coremltools==9.0
+numpy==2.5.5
+onnx==1.24.0
+onnx2torch==1.5.15
+onnxruntime==1.32.0
+torch==2.16.0

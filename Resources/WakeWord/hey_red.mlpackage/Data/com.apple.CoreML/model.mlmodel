@@ -1,0 +1,735 @@
+à
+
+input*	
+` €R
+output
+*
+ €¢°
+PopenWakeWord hey_red, converted from hey_red.onnx by scripts/convert-wakeword.py¢:
+,com.github.apple.coremltools.conversion_date
+2026-12-19¢+
+$com.github.apple.coremltools.version9.0¢:
++com.github.apple.coremltools.source_dialectTorchScript¢3
+#com.github.apple.coremltools.sourcetorch==2.7.0²ó2†1
+mainı0
+!
+input
+
+
+
+`CoreML7Î0
+CoreML7Â0outputª
+const/
+initializers_onnx_initializer_3
+
+
+ *9
+val2
+
+
+ *"
+@model_path/weights/weight.bin@*5
+name-
+%
+#"!
+initializers_onnx_initializer_3«
+const/
+initializers_onnx_initializer_2
+
+
+ *:
+val3
+
+
+ *#
+@model_path/weights/weight.bin€*5
+name-
+%
+#"!
+initializers_onnx_initializer_2Œ
+const,
+$blocks_0_layer_norm_Constant_1_value
+*
+val
+
+
+
+
+¬Å'7*:
+name2
+*
+("&
+$blocks_0_layer_norm_Constant_1_value«
+const/
+initializers_onnx_initializer_1
+
+
+ *:
+val3
+
+
+ *#
+@model_path/weights/weight.binÀ*5
+name-
+%
+#"!
+initializers_onnx_initializer_1«
+const/
+initializers_onnx_initializer_0
+
+
+ *:
+val3
+
+
+ *#
+@model_path/weights/weight.bin€*5
+name-
+%
+#"!
+initializers_onnx_initializer_0z
+const#
+layernorm1_Constant_1_value
+*
+val
+
+
+
+
+¬Å'7*1
+name)
+!
+"
+layernorm1_Constant_1_value
+const 
+layer1_Gemm_bias
+
+
+ *:
+val3
+
+
+ *#
+@model_path/weights/weight.binÀ*&
+name
+
+"
+layer1_Gemm_biasŸ
+const)
+layer1_Gemm_weight
+
+ 
+€*A
+val:
+
+ 
+€*#
+@model_path/weights/weight.bin€*(
+name 
+
+"
+layer1_Gemm_weight¦
+const,
+blocks_0_fcn_layer_Gemm_bias
+
+
+ *;
+val4
+
+
+ *$
+@model_path/weights/weight.binÀˆ*2
+name*
+"
+ "
+blocks_0_fcn_layer_Gemm_bias¶
+const4
+blocks_0_fcn_layer_Gemm_weight
+
+ 
+ *A
+val:
+
+ 
+ *$
+@model_path/weights/weight.bin€Š*4
+name,
+$
+"" 
+blocks_0_fcn_layer_Gemm_weight|
+const$
+last_layer_Gemm_bias
+
+
+*!
+val
+
+
+
+
+
+
+…ö¾**
+name"
+
+"
+last_layer_Gemm_bias¦
+const,
+last_layer_Gemm_weight
+
+
+ *A
+val:
+
+
+ *$
+@model_path/weights/weight.binÀª*,
+name$
+
+"
+last_layer_Gemm_weightc
+const
+concat_0
+
+
+* 
+val
+
+
+	
+
+€*
+name
+
+"
+
+concat_0o
+reshape
+x	
+
+input
+shape
+
+
+concat_0
+input_1
+
+
+€*
+name
+
+"	
+input_1 
+linear
+bias
+
+layer1_Gemm_bias
+x
+	
+input_1 
+weight
+
+layer1_Gemm_weight$
+input_tensor_1
+
+
+ *
+name
+
+"
+
+linear_0x
+const
+second_1_axes_0
+
+
+*'
+val 
+
+
+
+
+
+ÿÿÿÿÿÿÿÿÿ*%
+name
+
+"
+second_1_axes_0i
+const
+second_1_keep_dims_0
+*
+val
+
+
+**
+name"
+
+"
+second_1_keep_dims_0ª
+reduce_mean%
+	keep_dims
+
+second_1_keep_dims_0
+x
+
+input_tensor_1
+axes
+
+second_1_axes_0
+second_1
+
+
+*
+name
+
+"
+
+second_1o
+sub
+x
+
+input_tensor_1
+y
+
+
+second_1
+first_1
+
+
+ *
+name
+
+"	
+first_1u
+mul
+x
+	
+first_1
+y
+	
+first_1$
+input_tensor_3
+
+
+ *$
+name
+
+"
+input_tensor_3v
+const
+first_3_axes_0
+
+
+*'
+val 
+
+
+
+
+
+ÿÿÿÿÿÿÿÿÿ*$
+name
+
+"
+first_3_axes_0g
+const
+first_3_keep_dims_0
+*
+val
+
+
+*)
+name!
+
+"
+first_3_keep_dims_0¦
+reduce_mean$
+	keep_dims
+
+first_3_keep_dims_0
+x
+
+input_tensor_3
+axes
+
+first_3_axes_0
+first_3
+
+
+*
+name
+
+"	
+first_3‰
+add
+x
+	
+first_3$
+y
+
+layernorm1_Constant_1_value$
+input_tensor_5
+
+
+*$
+name
+
+"
+input_tensor_5_
+sqrt
+x
+
+input_tensor_5
+second_5
+
+
+*
+name
+
+"
+
+second_5m
+real_div
+x
+	
+first_1
+y
+
+
+second_5
+first_5
+
+
+ *
+name
+
+"	
+first_5
+mul
+x
+	
+first_5(
+y#
+!
+initializers_onnx_initializer_0
+first_7
+
+
+ *
+name
+
+"	
+first_7
+add
+x
+	
+first_7(
+y#
+!
+initializers_onnx_initializer_1
+input_3
+
+
+ *
+name
+
+"	
+input_3V
+relu
+x
+	
+input_3
+input_5
+
+
+ *
+name
+
+"	
+input_5¸
+linear(
+bias 
+
+blocks_0_fcn_layer_Gemm_bias
+x
+	
+input_5,
+weight"
+ 
+blocks_0_fcn_layer_Gemm_weight$
+input_tensor_7
+
+
+ *
+name
+
+"
+
+linear_1z
+const 
+second_11_axes_0
+
+
+*'
+val 
+
+
+
+
+
+ÿÿÿÿÿÿÿÿÿ*&
+name
+
+"
+second_11_axes_0k
+const
+second_11_keep_dims_0
+*
+val
+
+
+*+
+name#
+
+"
+second_11_keep_dims_0®
+reduce_mean&
+	keep_dims
+
+second_11_keep_dims_0
+x
+
+input_tensor_7
+axes
+
+second_11_axes_0
+	second_11
+
+
+*
+name
+
+"
+	second_11p
+sub
+x
+
+input_tensor_7
+y
+
+	second_11
+first_9
+
+
+ *
+name
+
+"	
+first_9u
+mul
+x
+	
+first_9
+y
+	
+first_9$
+input_tensor_9
+
+
+ *$
+name
+
+"
+input_tensor_9x
+const
+first_11_axes_0
+
+
+*'
+val 
+
+
+
+
+
+ÿÿÿÿÿÿÿÿÿ*%
+name
+
+"
+first_11_axes_0i
+const
+first_11_keep_dims_0
+*
+val
+
+
+**
+name"
+
+"
+first_11_keep_dims_0ª
+reduce_mean%
+	keep_dims
+
+first_11_keep_dims_0
+x
+
+input_tensor_9
+axes
+
+first_11_axes_0
+first_11
+
+
+*
+name
+
+"
+
+first_11
+add
+x
+
+
+first_11-
+y(
+&
+$blocks_0_layer_norm_Constant_1_value"
+input_tensor
+
+
+*"
+name
+
+"
+input_tensor_
+sqrt
+x
+
+input_tensor
+	second_15
+
+
+*
+name
+
+"
+	second_15p
+real_div
+x
+	
+first_9
+y
+
+	second_15
+first_13
+
+
+ *
+name
+
+"
+
+first_13|
+mul
+x
+
+
+first_13(
+y#
+!
+initializers_onnx_initializer_2
+first
+
+
+ *
+name
+
+	"
+first}
+add
+x	
+
+first(
+y#
+!
+initializers_onnx_initializer_3
+input_7
+
+
+ *
+name
+
+"	
+input_7V
+relu
+x
+	
+input_7
+input_9
+
+
+ *
+name
+
+"	
+input_9£
+linear 
+bias
+
+last_layer_Gemm_bias
+x
+	
+input_9$
+weight
+
+last_layer_Gemm_weight
+	input_1_1
+
+
+*
+name
+
+"
+
+linear_2X
+sigmoid
+x
+
+	input_1_1
+output
+
+
+*
+name
+
+	"
+op_71"å
+	buildInfo×"
+
+
+Ä"Á
+6
+!
+
+"
+coremltools-version
+	
+"
+9.0
+@
+)
+!
+"
+coremltools-component-torch
+
+	"
+2.7.0
+E
+(
+ 
+"
+coremltools-source-dialect
+
+"
+TorchScript
