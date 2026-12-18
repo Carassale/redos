@@ -112,12 +112,29 @@ Freefall was a reference for the line grammar and the agent modes.
 
 ## Installation
 
-### Download (recommended)
+### One line (recommended)
+
+```bash
+curl -fsSL https://carassale.github.io/redos/install.sh | bash
+```
+
+The [script](docs/install.sh) needs no `sudo`. It downloads the latest release and checks its SHA-256 against
+the release's `SHA256SUMS`, then checks the code signature and Apple's notarization. Only then does it put RedOS
+in `/Applications` (or `~/Applications`) and open it. If a check fails, it stops without installing anything.
+
+With [Homebrew](https://brew.sh):
+
+```bash
+brew install --cask carassale/redos/redos
+```
+
+### Download
 
 1. Download `RedOS-x.y.z.dmg` from the [latest release](https://github.com/Carassale/redos/releases).
 2. Open it and drag **RedOS** to **Applications**.
-3. The app is signed but not notarized: the first time, right click RedOS > **Open** (or System Settings >
-   Privacy & Security > **Open Anyway**). Later updates install without asking.
+3. Releases are signed with a Developer ID and notarized by Apple: RedOS opens with a double click. (Releases
+   made before notarization was set up need a right click > **Open** the first time.) Updates install without
+   asking.
 
 RedOS appears in the menu bar (hexagon icon) and opens **Settings > Setup** at first launch.
 
@@ -572,7 +589,7 @@ eval/             evaluation datasets
 | `swift run -c release RedOSEval --agent-models --model M` | JSON agent vs line agent on `eval/agent.jsonl` (Ollama, or `--openai-url URL`) |
 | `swift run -c release RedOSEval --bench` | the streaming pipeline's own costs, no model needed (see [BENCHMARKS.md](BENCHMARKS.md)) |
 | `make cert` | create the stable self-signed signing identity |
-| `make release` / `make publish` | release archives and GitHub release (see below) |
+| `make release` / `make publish` | notarized release archives and GitHub release ([docs/RELEASE.md](docs/RELEASE.md)) |
 
 The version is read from `VERSION`; the build number is the git commit count. CI (lint, tests, app bundle)
 runs on every push and pull request.
@@ -581,19 +598,19 @@ runs on every push and pull request.
 
 RedOS updates itself with [Sparkle](https://sparkle-project.org) from [`appcast.xml`](appcast.xml)
 (menu bar > Check for Updates…, Settings > General > Updates; the beta channel is opt-in). Archives are
-signed with an EdDSA key and the app with the same certificate on every release, so macOS permissions
-survive updates.
+signed with an EdDSA key, and the app with the same Developer ID certificate on every release (hardened runtime,
+notarized and stapled), so macOS permissions survive updates.
 
-Maintainers release from GitHub Actions:
+Maintainers release from GitHub Actions (setup and secrets: [docs/RELEASE.md](docs/RELEASE.md)):
 
 ```sh
-# once: export the "RedOS Development" identity as RedOS.p12, then
-scripts/setup-release-secrets.sh ~/Desktop/RedOS.p12
+# once: Developer ID certificate exported as .p12, App Store Connect API key, then
+scripts/setup-release-secrets.sh DeveloperID.p12 AuthKey_KEYID.p8 ISSUER_ID
 # for each release: bump VERSION, commit, push, then
 gh workflow run release.yml -f channel=beta     # or channel=stable
 ```
 
-or locally with `make release` (zip + dmg + appcast item, `CHANNEL=beta` for betas) and `make publish`.
+or locally with `make release` (notarized zip + dmg + appcast item, `CHANNEL=beta` for betas) and `make publish`.
 
 ## Roadmap
 

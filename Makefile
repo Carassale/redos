@@ -1,6 +1,10 @@
 APP_NAME  := RedOS
 BUNDLE_ID ?= dev.redos.RedOS
 SIGN_ID   ?= RedOS Development
+# Releases: Developer ID with the hardened runtime, then notarized (scripts/notarize.sh, docs/RELEASE.md).
+RELEASE_SIGN_ID ?= Developer ID Application
+HARDENED  ?= 0
+ENTITLEMENTS := Resources/RedOS.entitlements
 CONFIG    ?= release
 SYSTEM_ONE_MODEL ?= gemma4:e4b-it-qat
 EXTRACTION_MODEL ?= gemma4:e2b-it-qat
@@ -53,18 +57,25 @@ app: build
 	@$(MAKE) --no-print-directory sign
 
 # A stable identity keeps macOS privacy permissions across rebuilds; ad-hoc resets them.
-# Sparkle's helpers are signed inside out with the same identity (no hardened runtime: self-signed
-# certificates have no Team ID, so library validation would reject the framework).
+# Sparkle's helpers are signed inside out with the same identity. Local builds (self-signed, `make run`) have no
+# hardened runtime: self-signed certificates have no Team ID, so library validation would reject the framework.
+# Releases (HARDENED=1, Developer ID) add the hardened runtime, a secure timestamp and the app's entitlements.
 sign:
 	@ID="$(SIGN_ID)"; \
 	if ! security find-identity -p codesigning | grep -q "$(SIGN_ID)"; then \
+		if [ "$(HARDENED)" = 1 ]; then echo "error: identity '$(SIGN_ID)' not found"; exit 1; fi; \
 		echo "warning: identity '$(SIGN_ID)' not found, using ad-hoc signature (run 'make cert')"; ID=-; \
 	fi; \
+	OPTS=""; [ "$(HARDENED)" = 1 ] && OPTS="--options runtime --timestamp"; \
 	FW="$(CONTENTS)/Frameworks/Sparkle.framework"; \
-	codesign --force --sign "$$ID" "$$FW/Versions/B/Autoupdate" && \
-	codesign --force --sign "$$ID" "$$FW/Versions/B/Updater.app" && \
-	codesign --force --sign "$$ID" "$$FW" && \
-	codesign --force --sign "$$ID" "$(APP)"
+	codesign --force $$OPTS --sign "$$ID" "$$FW/Versions/B/Autoupdate" && \
+	codesign --force $$OPTS --sign "$$ID" "$$FW/Versions/B/Updater.app" && \
+	codesign --force $$OPTS --sign "$$ID" "$$FW" && \
+	if [ "$(HARDENED)" = 1 ]; then \
+		codesign --force $$OPTS --entitlements "$(ENTITLEMENTS)" --sign "$$ID" "$(APP)"; \
+	else \
+		codesign --force --sign "$$ID" "$(APP)"; \
+	fi
 
 # `open` while the old instance is still quitting would only activate it: wait until it is gone.
 QUIT_APP = pkill -x $(APP_NAME); while pgrep -x $(APP_NAME) >/dev/null; do sleep 0.2; done
@@ -79,15 +90,18 @@ install: app
 	cp -R "$(APP)" /Applications/
 	open "/Applications/$(APP_NAME).app"
 
-# Release: `make release` (zip + dmg, EdDSA signature, appcast item), then `make publish`
-# (GitHub release + appcast push). CHANNEL=beta for pre-releases.
+# Release: `make release` (Developer ID + hardened runtime, notarized and stapled zip + dmg, EdDSA signature,
+# appcast item), then `make publish` (GitHub release + appcast push). CHANNEL=beta for pre-releases.
+# Notarization needs NOTARY_KEY_FILE, NOTARY_KEY_ID and NOTARY_ISSUER (App Store Connect API key, docs/RELEASE.md);
+# NOTARIZE=0 skips it for a local trial (such a build must not be published).
 CHANNEL ?=
+NOTARIZE ?= 1
 release:
 	@git diff --quiet HEAD || { echo "error: commit your changes first"; exit 1; }
-	@security find-identity -p codesigning | grep -q "$(SIGN_ID)" || \
-		{ echo "error: '$(SIGN_ID)' is required: updates must keep the same signature"; exit 1; }
-	@$(MAKE) --no-print-directory app CONFIG=release
-	scripts/release.sh "$(VERSION)" "$(BUILD)" "$(CHANNEL)"
+	@security find-identity -p codesigning | grep -q "$(RELEASE_SIGN_ID)" || \
+		{ echo "error: '$(RELEASE_SIGN_ID)' is required (docs/RELEASE.md)"; exit 1; }
+	@$(MAKE) --no-print-directory app CONFIG=release SIGN_ID="$(RELEASE_SIGN_ID)" HARDENED=1
+	NOTARIZE=$(NOTARIZE) SIGN_ID="$(RELEASE_SIGN_ID)" scripts/release.sh "$(VERSION)" "$(BUILD)" "$(CHANNEL)"
 
 publish:
 	scripts/publish.sh "$(VERSION)" "$(CHANNEL)"
