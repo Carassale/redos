@@ -11,6 +11,12 @@ public protocol ScreenObserving: Sendable {
     @MainActor func frontmost() -> String?
     /// The frontmost window as an image; nil when not allowed (setting, Screen Recording) or not possible.
     @MainActor func screenshot() async -> Screenshot?
+    /// A screen task starts: a continuous view of the screen may start with it.
+    @MainActor func begin() async
+    /// The screen task is over.
+    @MainActor func end() async
+    /// Returns once the screen has reacted to the last action (menus opening, pages loading).
+    @MainActor func settle() async
 }
 
 extension ScreenObserving {
@@ -18,6 +24,11 @@ extension ScreenObserving {
     @MainActor public func screenContent() -> ScreenContent? { nil }
     @MainActor public func frontmost() -> String? { nil }
     @MainActor public func screenshot() async -> Screenshot? { nil }
+    @MainActor public func begin() async {}
+    @MainActor public func end() async {}
+    @MainActor public func settle() async {
+        try? await Task.sleep(for: ScreenSettle().limit)
+    }
 }
 
 public struct ScreenContent: Sendable, Equatable {

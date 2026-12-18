@@ -41,6 +41,15 @@ extension CommandEngine {
     func runStreamingAgent(
         _ task: String, agent: any StreamingActing, observer: any ScreenObserving, onStep: StepHandler?
     ) async -> Result<String?, ActionError> {
+        await observer.begin()
+        let result = await streamingLoop(task, agent: agent, observer: observer, onStep: onStep)
+        await observer.end()
+        return result
+    }
+
+    private func streamingLoop(
+        _ task: String, agent: any StreamingActing, observer: any ScreenObserving, onStep: StepHandler?
+    ) async -> Result<String?, ActionError> {
         let context = await withContext(task)
         var run = AgentRun()
         for _ in 1...Self.maxTurns {
@@ -64,8 +73,9 @@ extension CommandEngine {
             }
             if run.actions >= ModelAgent.maxSteps { break }
             if run.idleTurns >= 2 { return await agentFailure(task, PlanError.unreadable) }
-            // Let the app react (menus opening, pages loading) before looking again.
-            try? await Task.sleep(for: .milliseconds(600))
+            // Let the app react (menus opening, pages loading) before looking again: with the screen stream this
+            // ends as soon as the screen is still, otherwise after a fixed wait.
+            await observer.settle()
         }
         return .failure(.failed(String(localized: "Stopped: the task needs too many steps.")))
     }

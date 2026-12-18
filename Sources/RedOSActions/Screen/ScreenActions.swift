@@ -73,9 +73,37 @@ public struct AccessibilityObserver: ScreenObserving {
         self.seesScreen = seesScreen
     }
 
+    /// The newest streamed frame while a task runs, otherwise a capture of the window.
     @MainActor
     public func screenshot() async -> Screenshot? {
-        seesScreen ? await WindowCapture.frontmost() : nil
+        guard seesScreen else { return nil }
+        if let streamed = await ScreenStream.shared.frontmostWindow() { return streamed }
+        return await WindowCapture.frontmost()
+    }
+
+    /// The screen is streamed only while a task runs, and only when the user lets the assistant see it.
+    @MainActor
+    public func begin() async {
+        if seesScreen { await ScreenStream.shared.start() }
+    }
+
+    @MainActor
+    public func end() async {
+        await ScreenStream.shared.stop()
+    }
+
+    @MainActor
+    public func settle() async {
+        let rule = ScreenSettle()
+        guard ScreenStream.shared.isRunning else {
+            try? await Task.sleep(for: rule.limit)
+            return
+        }
+        let start = ContinuousClock.now
+        while !rule.isSettled(start: start, lastChange: ScreenStream.shared.lastChange, now: .now) {
+            try? await Task.sleep(for: .milliseconds(40))
+            if Task.isCancelled { return }
+        }
     }
 
     @MainActor

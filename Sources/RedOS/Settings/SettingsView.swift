@@ -276,7 +276,8 @@ struct CloudSettingsView: View {
             } footer: {
                 Text("""
                     When Accessibility shows little (images, charts, some apps), screen tasks and questions also \
-                    get an image of the frontmost window. Needs Screen Recording.
+                    get an image of the frontmost window. Needs Screen Recording. During a screen task RedOS \
+                    watches the screen continuously (only what changes, never its own windows) and stops after.
                     """)
                     .font(.footnote).foregroundStyle(.secondary)
             }
