@@ -19,7 +19,7 @@ private struct FallbackMarker: Acting {
     }
 }
 
-private func label(_ step: AgentStep) -> String {
+func label(_ step: AgentStep) -> String {
     switch step {
     case .done: "finished"
     case .point(let pointer): pointer.target

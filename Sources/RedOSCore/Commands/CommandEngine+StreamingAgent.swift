@@ -34,6 +34,9 @@ struct AgentRun {
     /// Dry-run: what would have run.
     var wouldRun: [String] = []
     let style: HistoryStyle
+    /// When the line being handled was complete, for timing.log.
+    var lineAt = ContinuousClock.now
+    var lastAction: String?
 }
 
 /// One look at the screen and what the lines of that turn need.
@@ -43,6 +46,10 @@ struct AgentTurn {
     let task: String
     let screen: String
     let screenshot: Screenshot?
+    /// For timing.log: which turn, how long looking at the screen took, and when the model was asked.
+    let number: Int
+    let observed: Duration
+    let asked: ContinuousClock.Instant
 
     var mode: AgentMode { session.mode }
 }
@@ -74,14 +81,18 @@ extension CommandEngine {
     ) async -> Result<String?, ActionError> {
         let context = await withContext(session.task)
         var run = AgentRun(style: style)
-        for _ in 1...Self.maxTurns {
+        for number in 1...Self.maxTurns {
             if Task.isCancelled { return .failure(.cancelled) }
             let turn: AgentTurn
             do {
+                let looking = ContinuousClock.now
                 let screen = try await session.observer.observe()
                 let wantsImage = Self.needsScreenshot(screen, history: run.history)
                 let screenshot = wantsImage ? await session.observer.screenshot() : nil
-                turn = AgentTurn(session: session, task: context, screen: screen, screenshot: screenshot)
+                turn = AgentTurn(
+                    session: session, task: context, screen: screen, screenshot: screenshot, number: number,
+                    observed: ContinuousClock.now - looking, asked: .now
+                )
             } catch {
                 return await agentFailure(session.task, error)
             }
@@ -96,7 +107,9 @@ extension CommandEngine {
             if run.idleTurns >= 2 { return await agentFailure(session.task, PlanError.unreadable) }
             // Let the app react (menus opening, pages loading) before looking again: with the screen stream this
             // ends as soon as the screen is still, otherwise after a fixed wait.
+            let settling = ContinuousClock.now
             await session.observer.settle()
+            Timing.note(AgentTiming.response(turn: number, after: run.lastAction, settle: .now - settling))
         }
         return .failure(.failed(String(localized: "Stopped: the task needs too many steps.")))
     }
@@ -121,9 +134,19 @@ extension CommandEngine {
         )
         var actedThisTurn = 0
         var screenChanged = false
+        var count = 0
+        var firstLine: Duration?
+        defer {
+            Timing.note(AgentTiming.turn(
+                turn.number, observe: turn.observed, firstLine: firstLine, lines: count, inference: .now - turn.asked
+            ))
+        }
         do {
             for try await line in lines {
                 if Task.isCancelled { return .failed(.cancelled) }
+                run.lineAt = .now
+                count += 1
+                if firstLine == nil { firstLine = run.lineAt - turn.asked }
                 switch await handle(line, turn: turn, screenChanged: screenChanged, run: &run) {
                 case .next: continue
                 case .end(let end): return end
@@ -232,7 +255,13 @@ extension CommandEngine {
         run.actions += 1
         await turn.session.onStep?(run.actions, request)
         let command = ResolvedCommand(input: turn.session.task, request: request, route: .agent, confidence: nil)
+        let dispatching = ContinuousClock.now
         let result = await execute(command)
+        run.lastAction = request.actionID
+        Timing.note(AgentTiming.step(
+            turn: turn.number, step: run.actions, action: request.actionID, observe: turn.observed,
+            inference: run.lineAt - turn.asked, dispatch: .now - dispatching
+        ))
         switch result {
         case .success(let output):
             run.history.append("\(line) -> ok" + (output.map { ": \($0.prefix(300))" } ?? ""))

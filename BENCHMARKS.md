@@ -1,0 +1,81 @@
+# Benchmarks
+
+The numbers here were measured, and each one says where. A cell marked *not measured* is empty because the
+model it needs was not available on the measuring Mac. We left it blank rather than guess.
+
+Measuring Mac: Apple M6, 24 GB, macOS 27.3, Command Line Tools only (Swift 6.4.2), December 2026.
+
+## How to reproduce
+
+```bash
+make eval                                                 # System One on eval/commands.jsonl (Ollama)
+make eval-jev                                             # Jev kinds, actions and screen steps (JEV_API_KEY)
+swift run -c release RedOSEval --agent-models --model gemma4:e4b-it-qat    # JSON vs line agent, Ollama
+swift run -c release RedOSEval --agent-models --openai-url URL --model M   # same, OpenAI-compatible
+swift run -c release RedOSEval --bench                    # the pipeline's own costs, no model needed
+```
+
+`--agent-models` runs both screen agents with the same model on the 24 moments in `eval/agent.jsonl`. It
+reports how many first steps were right and the time until the first step could run. The JSON agent ("before")
+has to wait for the model's whole reply. The line agent ("after") runs a step as soon as its line is complete.
+
+In the app, every screen task now writes per-action lines to `~/Library/Application Support/RedOS/timing.log`.
+They hold action ids and durations only, never the request or the screen text:
+
+```text
+agent turn 1 · observe 0.080 · first line 0.410 · 3 lines in 1.200
+agent turn 1 step 1 ui.press · observe 0.080 · inference 0.410 · dispatch 0.035
+agent turn 1 · app response 0.210 after ui.press
+```
+
+- **observe**: reading the window (Accessibility tree, plus the frame from the screen stream when needed).
+- **inference**: from asking the model until this action's line was complete.
+- **dispatch**: running the action.
+- **app response**: waiting until the screen is still again before the next look.
+
+`AgentTiming.durations(_:in:)` reads them back to compute percentiles.
+
+## Streaming pipeline (measured, `--bench`, 3 runs)
+
+| What | Result |
+| --- | --- |
+| Parsing one agent line (`press #12`, `fill #4 "…"`, `key cmd+t`, …) | 8.1–8.4 µs |
+| Frame filter per 3024×1964 BGRA frame (32×20 thumbnail + diff) | p50 0.05 ms, p95 0.05–0.08 ms |
+| Frames kept out of 120, one window-sized change every 4 frames | 30 (identical frames dropped) |
+
+At 8 fps the frame filter takes well under 0.1% of one core, and the parser adds nothing measurable compared
+with the model.
+
+## Waiting for the app (by design, not a measurement)
+
+| | Before | After |
+| --- | --- | --- |
+| Pause between one look at the screen and the next | fixed 600 ms | until the screen has been still for 150 ms (at least 250 ms after the action, at most 600 ms) |
+| Screenshot per step | a new window capture each step | crop of the newest significant frame from the stream |
+
+Without Screen Recording, or with "Let RedOS see the screen" off, the agent falls back to the old fixed
+600 ms pause.
+
+## System One (`make eval`, eval/commands.jsonl)
+
+This branch does not change System One. The one exception is that the agent-only `key.press` action is
+left out of the routable catalog. The numbers below are the last runs saved in `eval/runs/` on the same Mac
+(12 October 2026, gemma4:e4b-it-qat through Ollama). They are the baseline to compare against.
+
+| Run | Right | Decision p50 / p95 | Argument extraction p50 / p95 |
+| --- | --- | --- | --- |
+| 2026-10-12 10:15 (105 commands) | 96/105 (91.4%) | 0.264 / 0.314 s | 0.472 / 0.733 s |
+| 2026-10-12 00:26 (105 commands) | 91/105 (86.7%) | 0.239 / 0.285 s | 0.433 / 0.678 s |
+| this branch | *not measured: Ollama not installed on the measuring Mac* | | |
+
+## Screen agent (eval/agent.jsonl, 24 moments)
+
+| Agent | Right first step | First step p50 / p95 |
+| --- | --- | --- |
+| JSON agent, gemma4:e4b-it-qat (before) | *not measured* | *not measured* |
+| Line agent, gemma4:e4b-it-qat (after) | *not measured* | *not measured* |
+| Jev steps (`make eval-jev`, before = after: Jev is unchanged) | *not measured: no Jev key on the measuring Mac* | |
+
+The streaming gain is the time between the first complete line and the end of the reply. Its size depends
+on the model's token rate and on how many steps it writes per turn, so it is not estimated here. Run the
+commands above on a Mac with Ollama (or with a Jev key) to fill in these rows.
