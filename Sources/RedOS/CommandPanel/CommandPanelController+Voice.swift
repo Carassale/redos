@@ -13,6 +13,7 @@ extension CommandPanelController {
             guard !followUp else { return }
             show()
             model.state = .message(ActionError.permissionMissing(.microphone).localizedDescription, isError: true)
+            askForMissingPermission(.microphone)
             return
         }
         pendingConfirmation = shownConfirmation

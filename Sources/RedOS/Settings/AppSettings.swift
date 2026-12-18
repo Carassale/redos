@@ -71,7 +71,10 @@ struct AppSettings: Equatable {
         decisionProvider = defaults.string(forKey: "systemOne.provider").flatMap(DecisionProvider.init)
             ?? (jevURL.isEmpty ? .local : .custom)
         jevModel = defaults.string(forKey: "systemOne.jevModel") ?? "openjev-latest"
-        systemTwoProvider = defaults.string(forKey: "systemTwo.provider").flatMap(SystemTwoProvider.init) ?? .ollama
+        // A new install starts on Demo (works offline, nothing to set up); existing installs kept Ollama.
+        let fresh = !defaults.bool(forKey: SetupView.seenKey)
+        systemTwoProvider = defaults.string(forKey: "systemTwo.provider").flatMap(SystemTwoProvider.init)
+            ?? (fresh ? .demo : .ollama)
         systemTwoModel = defaults.string(forKey: "systemTwo.model") ?? systemTwoProvider.defaultModel
         copilotPath = defaults.string(forKey: "systemTwo.copilotPath") ?? ""
         offlineOnly = defaults.bool(forKey: "systemTwo.offlineOnly")

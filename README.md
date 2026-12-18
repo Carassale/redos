@@ -152,32 +152,45 @@ Requires Swift 6.2 (Command Line Tools or Xcode). See [Development](#development
 
 ## Setup
 
-**Settings > Setup** is a checklist that shows what is missing and the button that fixes it. It opens by
-itself at first launch and whenever a permission is missing.
+At first launch RedOS opens **Settings > Try It Now**: what works with no model, no API key and no permission.
+Instant answers (`15% di 240`, `(12 + 8) * 3`, `10 km in miglia`) work, and so do the commands RedOS knows by
+heart, which this page shows without running them (`apri Safari` → `app.open name=Safari`). There is also a
+**screen agent demo**: the agent reads a pretend window drawn by RedOS, plans in dry run and points at its
+elements with the companion cursor. It needs no Accessibility and no Screen Recording.
 
-1. **Permissions**
-   | Permission | Why |
-   |---|---|
-   | Accessibility | control mouse, keyboard and app interfaces; read windows |
-   | Microphone | push-to-talk and the wake word |
-   | Screen Recording | read the screen when an action needs visual context, screenshots for the assistant (if enabled), hear the call when taking notes (restart RedOS after granting) |
-   | Calendars, Reminders | asked the first time you use the agenda or a reminder |
-   | Automation | asked the first time RedOS controls Mail, System Events or Music |
-2. **Local models (Ollama)** — *Download Ollama* (or `brew install ollama`), *Start*, then *Download All
-   Models*: `gemma4:e4b-it-qat` (commands, ~6 GB) and `gemma4:e2b-it-qat` (parameters, ~4 GB), with progress.
-3. **Assistant** — pick the provider for questions, plans, screen questions and diagrams:
+**Settings > Setup** has the rest. Every step is optional and can be done later:
+
+1. **Assistant**: pick the provider for questions, plans, screen questions and diagrams. New installs start on
+   **Demo**, whose answers are written by hand and need no model and no network.
 
    | Provider | What you need | Notes |
    |---|---|---|
-   | Ollama | nothing | everything stays on the Mac; slower and less accurate on hard tasks |
+   | Demo | nothing | hand-written answers and agent lines, to try RedOS; no network |
+   | Ollama | Ollama and a model | everything stays on the Mac; slower and less accurate on hard tasks |
    | GitHub Copilot | Copilot subscription, `npm install -g @github/copilot`, run `copilot` once to sign in | persistent `copilot --acp` process, ~1–2 s per call; *Detect* finds the CLI |
    | OpenAI | [API key](https://platform.openai.com/api-keys) | key stored in the Keychain |
    | Anthropic Claude | [API key](https://console.anthropic.com/settings/keys) | key stored in the Keychain |
    | Google Gemini | [API key](https://aistudio.google.com/apikey) | key stored in the Keychain |
 
    **Test** sends a small planning request and shows the time and result.
-4. **Voice** — *Download* the speech model for your language (once, then offline) and optionally turn on
-   **Listen for “Hey Red”**. The wake word model is included.
+2. **Voice**: *Download* the speech model for your language (once, then offline) and optionally turn on
+   **Listen for “Hey Red”**. The wake word model is included. Before macOS 26, turn on Dictation for your
+   language in System Settings → Keyboard.
+3. **Local models (Ollama, optional)**: *Download Ollama* (or `brew install ollama`), *Start*, then
+   *Download All Models*: `gemma4:e4b-it-qat` (commands, ~6 GB) and `gemma4:e2b-it-qat` (parameters, ~4 GB).
+   Without them, free-form commands go to the assistant.
+
+**Permissions** are asked the first time a request needs them, with the reason. You can also grant them
+ahead of time at the bottom of Setup:
+
+| Permission | Why |
+|---|---|
+| Accessibility | press buttons, fill fields and read the apps you ask RedOS to work in |
+| Microphone | push-to-talk, the wake word and call notes |
+| Speech Recognition | before macOS 26 only: on-device speech to text |
+| Screen Recording | look at the window during a screen task, screenshots for the assistant (if enabled), hear the call when taking notes (restart RedOS after granting) |
+| Calendars, Reminders | asked the first time you use the agenda or a reminder |
+| Automation | asked the first time RedOS controls Mail, System Events or Music |
 
 Everything can be changed later in the other Settings panes.
 

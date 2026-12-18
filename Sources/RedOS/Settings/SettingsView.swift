@@ -25,11 +25,11 @@ struct SettingsView: View {
 
     private var draft: Draft { Draft(settings: settings, apiKey: apiKey) }
 
-    @State private var pane: SettingsPane? = SettingsView.needsSetup ? .setup : .general
+    @State private var pane: SettingsPane? = SettingsView.needsSetup ? .tryIt : .general
 
-    /// First launch, or a permission is still missing.
+    /// First launch only: the window opens on Try It Now. Permissions are asked when a request needs them.
     @MainActor static var needsSetup: Bool {
-        !UserDefaults.standard.bool(forKey: SetupView.seenKey) || !PermissionCenter().allGranted
+        !UserDefaults.standard.bool(forKey: SetupView.seenKey)
     }
 
     var body: some View {
@@ -72,6 +72,8 @@ struct SettingsView: View {
     @ViewBuilder
     private func detail(_ pane: SettingsPane) -> some View {
         switch pane {
+        case .tryIt:
+            TryItView(controller: controller, pane: $pane)
         case .setup:
             SetupView(controller: controller, settings: $settings, apiKey: $apiKey, pane: $pane)
         case .general:
@@ -110,12 +112,13 @@ struct SettingsView: View {
 }
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case setup, general, models, privacy, integrations, routines, memory, notes
+    case tryIt, setup, general, models, privacy, integrations, routines, memory, notes
 
     var id: String { rawValue }
 
     var title: LocalizedStringKey {
         switch self {
+        case .tryIt: "Try It Now"
         case .setup: "Setup"
         case .general: "General"
         case .models: "Models"
@@ -129,6 +132,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
+        case .tryIt: "play.fill"
         case .setup: "checklist"
         case .general: "gearshape.fill"
         case .models: "cpu.fill"
@@ -142,6 +146,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
+        case .tryIt: .red
         case .setup: .green
         case .general: .gray
         case .models: .purple

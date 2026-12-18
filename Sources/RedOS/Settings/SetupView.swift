@@ -2,8 +2,8 @@ import RedOSCore
 import RedOSVoice
 import SwiftUI
 
-/// First-run checklist: permissions, local models, assistant, voice. Each step shows what is missing and
-/// the button that fixes it.
+/// The rest of the setup, all optional: assistant (Demo works right away), voice, local models. Permissions are
+/// asked by RedOS when a request first needs them; they can also be granted here ahead of time.
 struct SetupView: View {
     let controller: AppController
     @Binding var settings: AppSettings
@@ -20,8 +20,18 @@ struct SetupView: View {
     var body: some View {
         Form {
             Section {
-                Text("Complete these steps to start using RedOS. You can change everything later.")
+                Text("Every step is optional and can be done later. RedOS already answers and plans with Demo.")
                     .foregroundStyle(.secondary)
+                Button("Try It Now…") { pane = .tryIt }
+            }
+            assistantSection
+            voiceSection
+            Section {
+                OllamaStatusRows(ollama: ollama, wanted: settings.localModels)
+            } header: {
+                StepHeader(number: 3, title: "Local models (optional)", isDone: isOllamaReady)
+            } footer: {
+                Text(Self.ollamaFooter).font(.footnote).foregroundStyle(.secondary)
             }
             Section {
                 ForEach(Permission.allCases) { permission in
@@ -32,17 +42,10 @@ struct SetupView: View {
                     )
                 }
             } header: {
-                StepHeader(number: 1, title: "Permissions", isDone: controller.permissions.allGranted)
-            }
-            Section {
-                OllamaStatusRows(ollama: ollama, wanted: settings.localModels)
-            } header: {
-                StepHeader(number: 2, title: "Local models", isDone: isOllamaReady)
+                Text("Permissions")
             } footer: {
-                Text(Self.ollamaFooter).font(.footnote).foregroundStyle(.secondary)
+                Text(Self.permissionsFooter).font(.footnote).foregroundStyle(.secondary)
             }
-            assistantSection
-            voiceSection
         }
         .formStyle(.grouped)
         .onAppear { UserDefaults.standard.set(true, forKey: Self.seenKey) }
@@ -65,6 +68,7 @@ struct SetupView: View {
 
     private var isAssistantReady: Bool {
         switch settings.systemTwoProvider {
+        case .demo: true
         case .ollama: ollama.has(settings.systemTwoModel)
         case .copilot: FileManager.default.isExecutableFile(atPath: settings.copilotPath)
         case .openAI, .anthropic, .gemini: !apiKey.isEmpty
@@ -77,6 +81,8 @@ struct SetupView: View {
                 ForEach(SystemTwoProvider.allCases) { Text($0.displayName).tag($0) }
             }
             switch settings.systemTwoProvider {
+            case .demo:
+                Text("Hand-written answers to try RedOS: no model, no account, no network.").foregroundStyle(.secondary)
             case .ollama:
                 Text("Uses the local model: no account needed, nothing leaves this Mac.").foregroundStyle(.secondary)
             case .copilot:
@@ -95,7 +101,7 @@ struct SetupView: View {
                 Button("More Options…") { pane = .models }
             }
         } header: {
-            StepHeader(number: 3, title: "Assistant", isDone: isAssistantReady)
+            StepHeader(number: 1, title: "Assistant", isDone: isAssistantReady)
         } footer: {
             Text(Self.assistantFooter).font(.footnote).foregroundStyle(.secondary)
         }
@@ -127,7 +133,7 @@ struct SetupView: View {
                 Text(verbatim: error).foregroundStyle(.red)
             }
         } header: {
-            StepHeader(number: 4, title: "Voice", isDone: speechInstalled == true)
+            StepHeader(number: 2, title: "Voice", isDone: speechInstalled == true)
         } footer: {
             Text(Self.voiceFooter).font(.footnote).foregroundStyle(.secondary)
         }
@@ -152,8 +158,14 @@ struct SetupView: View {
         """
 
     private static let ollamaFooter: LocalizedStringKey = """
-        Ollama runs the models that understand commands on this Mac. After installing it, open it once. \
+        Optional: Ollama runs models that understand free-form commands on this Mac, offline. Without it, \
+        instant answers, the commands RedOS knows by heart and the assistant still work. \
         The two models take about 10 GB.
+        """
+
+    private static let permissionsFooter: LocalizedStringKey = """
+        RedOS asks for each permission the first time a request needs it, and says why. Grant them here only if \
+        you prefer to do it ahead of time.
         """
 
     private static let assistantFooter: LocalizedStringKey = """

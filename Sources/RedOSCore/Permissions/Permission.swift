@@ -15,6 +15,27 @@ public enum Permission: String, CaseIterable, Identifiable, Sendable {
         }
         return URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)")!
     }
+
+    /// Its name in System Settings → Privacy & Security.
+    public var name: String {
+        switch self {
+        case .accessibility: String(localized: "Accessibility")
+        case .microphone: String(localized: "Microphone")
+        case .screenRecording: String(localized: "Screen Recording")
+        }
+    }
+
+    /// Why RedOS asks for it, shown when a request first needs it.
+    public var why: String {
+        switch self {
+        case .accessibility:
+            String(localized: "RedOS uses it to press buttons, fill fields and read the apps you ask it to work in.")
+        case .microphone:
+            String(localized: "RedOS uses it for push-to-talk, the wake word and call notes; audio stays on this Mac.")
+        case .screenRecording:
+            String(localized: "RedOS uses it to look at the window it is working in, only during a screen task.")
+        }
+    }
 }
 
 public enum PermissionStatus: Sendable, Equatable {
