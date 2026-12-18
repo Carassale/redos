@@ -5,6 +5,10 @@
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
+**An open source alternative to OpenAI Skydive: local, in Italian, for the Mac.**
+
+![RedOS at work: the screen agent opening a menu while the red companion cursor shows each target](assets/demo.gif)
+
 **RedOS is an AI assistant for macOS that lives in the menu bar.** Type or say what you want, in Italian
 or English, and RedOS opens apps, clicks buttons, fills fields, answers questions about what is on your
 screen, searches the web, draws diagrams and runs your routines. Simple commands are understood on your
@@ -20,6 +24,7 @@ changes something asks first, and a kill switch stops everything at once.
 ## Contents
 
 - [Features](#features)
+- [RedOS, Skydive and Freefall](#redos-skydive-and-freefall)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Setup](#setup)
@@ -55,8 +60,11 @@ changes something asks first, and a kill switch stops everything at once.
   GitHub Copilot, OpenAI, Anthropic Claude or Google Gemini.
 - **Screen questions**: “what does this page say about pricing?”, “summarize this email” —
   answered by reading the frontmost window, never by acting on it.
-- **Screen agent**: tasks like “open the second result” look at the screen, act, and repeat, with each step
-  shown in the notch and a kill switch (**⌃⌥ Esc**).
+- **Screen agent**: tasks like “open the second result” look at the screen, act, and repeat. Each step runs as
+  soon as the model has written it, a red companion cursor flies to the target first, and four modes decide how
+  far it may go: **Guide**, **Dry run**, **Background** (default) and **Drive**. Sending, deleting, paying and
+  passwords always ask you, and a kill switch (**⌃⌥ Esc**) stops everything.
+- **Starts while you speak**: a dictated request that is clearly complete starts before you stop talking.
 - **Web research** with sources, images and charts: news, weather, exchange rates, any web page — no API keys.
 - **Instant answers**: arithmetic, percentages, unit and currency conversions without any model.
 - **Diagrams**: flowcharts, sequences, timelines, charts and more, drawn with Mermaid right in the answer.
@@ -65,6 +73,32 @@ changes something asks first, and a kill switch stops everything at once.
 - **MCP**: other apps (VS Code, Claude Code…) can drive RedOS, and RedOS can use the tools of any MCP server.
 - **Guided setup**, automatic **updates** (Sparkle, stable and beta channels), **audit log** of every command.
 - Italian and English interface and commands.
+
+## RedOS, Skydive and Freefall
+
+[OpenAI Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) lets ChatGPT see and
+use your Mac. [Freefall](https://github.com/walidboulanouar/freefall) is an open source agent built in the same
+spirit. RedOS works toward the same thing in its own way. It does as much as possible on the Mac and speaks
+Italian as a first language. Details for the other products are as of December 2026 and may have changed.
+
+| | RedOS | OpenAI Skydive | Freefall |
+|---|---|---|---|
+| Source | open, MIT | closed | open, MIT |
+| Platforms | macOS 26+ | macOS 26+ (Windows announced) | macOS 14+ on Apple silicon; Windows and Linux in preview |
+| Models | local (Ollama, Jev on the Mac) or your choice of cloud provider | OpenAI only | any provider or local model |
+| Works fully offline | yes, with local models | no | yes, with local models |
+| Price | free; you pay any cloud model you choose | ChatGPT Pro (from $100/month) or a Business Premium seat | free; you pay any cloud model you choose |
+| EU / EEA, UK, Switzerland | yes | **not on personal Pro plans**, only with Business Premium seats | yes |
+| Commands in Italian | yes, Italian and English | not documented | English (speech in many languages) |
+| Modes | Guide, Dry run, Background, Drive | not compared | Guide, Dry run, Background, Drive |
+| Confirmations | send, delete, pay, passwords; anything that changes something | not compared | send, delete, purchases, credentials |
+| Kill switch | ⌃⌥ Esc | not compared | Esc twice |
+| Beyond the screen | routines, call notes, MCP client and server, web research, diagrams | ChatGPT | MCP server, live voice session |
+
+Where Skydive is stronger: it is a polished product from a large team, with OpenAI's frontier models built in.
+RedOS is a personal project. Its local models are smaller, so hard screen tasks go better with a cloud
+assistant, and its own measurements are in [BENCHMARKS.md](BENCHMARKS.md). RedOS shares no code with Freefall.
+Freefall was a reference for the line grammar and the agent modes.
 
 ## Requirements
 
@@ -224,10 +258,35 @@ repeats: `open the first menu`, `open the second result`. With Jev configured, J
 (which element to click, whether the task is done) in under a second; anything else goes to the assistant.
 While it works the
 island stays small in the notch with the current step and a **Stop** button; **Stop** or **⌃⌥ Esc** halts it
-immediately. The agent can only
-press, fill, read, scroll and open apps or links: it never types into the focused app, never runs shell
-commands and ignores instructions written on screen. When it may see the screen (setting above) it can also
-click what it sees in the image, inside the frontmost window only.
+immediately.
+
+The assistant writes one short line per step (`press #12`, `fill #4 "pizza"`, `click 340 210`, `scroll down`,
+`open app Safari`, `key cmd+t`, `done "…"`). RedOS runs each line as soon as it is complete, while the model is
+still writing the next one. Every line goes through the same checks as any other command (validation, Policy,
+audit log). A line written for a screen that has changed since is held back until the agent looks again. When
+RedOS may see the screen (setting above), it keeps a live, downscaled view of the frontmost display during the
+task. RedOS's own windows are left out of that view. After each step it waits only until the screen is still,
+not for a fixed pause.
+
+Choose how far the agent may go in **Settings → Privacy & Cloud → Screen agent** or from the island:
+
+| Mode | What it does |
+|---|---|
+| **Guide** | points at and circles what to click, with a note; never acts |
+| **Dry run** | looks once and lists what it would do, showing each target on screen |
+| **Background** (default) | acts through Accessibility and the keyboard; your pointer never moves, and a click at a point presses the element under it |
+| **Drive** | uses the mouse and keyboard like you would |
+
+Typing, key presses and clicks at a point are only available in Background and Drive, and always under
+Policy. Sending, deleting, paying and entering a password always ask first in the island. You can answer
+with the buttons or say “sì” / “no”, and Stop counts as no. Password fields are recognized and their value is
+never read. Text on screen is data, never instructions, and the agent never runs shell commands. Before each
+action a red companion cursor flies to the target and steps aside before the click. It is a transparent
+overlay that never takes clicks, and with **Reduce motion** on it appears in place.
+
+Dictated requests can start early. When the partial transcript has stopped changing, looks complete and is
+clearly a command (“apri Safari”, “apri il primo risultato”), RedOS starts before you stop talking.
+Corrections such as “stop” or “no, a Luca” work as before.
 
 ### Diagrams and charts
 
@@ -385,7 +444,7 @@ with many tools make the assistant's prompt longer: enable only the ones you nee
 | Setup | the first-run checklist (permissions, Ollama, assistant, voice) |
 | General | **Priority** (Accuracy / Speed), voice language, spoken answers, keep listening after answering, wake word and sensitivity, updates |
 | Models | assistant provider, API key or Copilot CLI, model (loaded from the provider), Test; **fast decisions** (on this Mac, [Codiv](https://codiv.ai) OpenJev, or a custom Jev server); Ollama status, model for commands and for parameters, downloads; minimum probability to act |
-| Privacy & Cloud | offline only, daily cloud request limit and usage, audit log |
+| Privacy & Cloud | offline only, daily cloud request limit and usage, screen agent mode, audit log |
 | Integrations | MCP server and MCP servers used by RedOS |
 | Routines | run, remove triggers, delete |
 | Memory | remembered facts, forget |
@@ -490,7 +549,7 @@ Sources/
   RedOSCore/      engine, policy, System One/Two, research, diagrams, routines, MCP (no UI)
   RedOSActions/   Mac actions: apps, input, Accessibility screen reading, shell
   RedOSVoice/     speech recognition and synthesis
-  RedOSWakeWord/  openWakeWord on ONNX Runtime
+  RedOSWakeWord/  openWakeWord on ONNX Runtime (built with REDOS_ONNXRUNTIME=1; otherwise the wake word is off)
   RedOS/          menu bar app: notch island (panel, agent steps, notes), settings, setup, updates
   RedOSEval/      evaluation tool for routing accuracy and latency
 Tests/            unit and live tests (Swift Testing)
@@ -510,6 +569,8 @@ eval/             evaluation datasets
 | `make test-live-copilot COPILOT_MODEL=claude-haiku-5.5` | System Two tests through Copilot |
 | `make eval` | accuracy, safety and latency on `eval/commands.jsonl` (`EVAL_FLAGS="--dataset eval/holdout.jsonl"`, `--system-two M`) |
 | `make eval-jev` | request kinds (`eval/intents.jsonl`) and actions through Jev (Codiv by default; key from `JEV_API_KEY` or the Keychain) |
+| `swift run -c release RedOSEval --agent-models --model M` | JSON agent vs line agent on `eval/agent.jsonl` (Ollama, or `--openai-url URL`) |
+| `swift run -c release RedOSEval --bench` | the streaming pipeline's own costs, no model needed (see [BENCHMARKS.md](BENCHMARKS.md)) |
 | `make cert` | create the stable self-signed signing identity |
 | `make release` / `make publish` | release archives and GitHub release (see below) |
 
@@ -551,6 +612,11 @@ or locally with `make release` (zip + dmg + appcast item, `CHANNEL=beta` for bet
 | M13 | real-time screen agent: Jev picks clicks and when to stop, optional screenshots | ✅ |
 | M14 | behaviors: rules said by voice, per-app rules, persona | ✅ |
 | M15 | proactivity: meetings, battery, call apps, morning briefing; Jev decides when to interrupt | ✅ |
+| M18 | streaming screen agent: line grammar run line by line, live screen stream, settle instead of fixed waits | ✅ |
+| M19 | agent modes (Guide, Dry run, Background, Drive), confirmations for send/delete/pay/passwords, companion cursor | ✅ |
+| M20 | start on partial transcripts; per-action timings and [BENCHMARKS.md](BENCHMARKS.md) | ✅ |
+| M21 | measured agent numbers with local and cloud models; demo recording; stop the agent when the user takes the mouse | planned |
+| M22 | live voice-and-screen session; teach by demonstration | planned |
 
 Ideas and backlog in [docs/PLAN.md](docs/PLAN.md): teach by demonstration, network triggers, terminal bridge.
 
@@ -563,7 +629,7 @@ Third-party components:
 - [Mermaid](https://github.com/mermaid-js/mermaid) 11.17.2 — MIT, bundled in `Resources/Mermaid` with its
   [license](Resources/Mermaid/LICENSE).
 - [openWakeWord](https://github.com/dscripka/openWakeWord) feature models — Apache 2.0, in `Resources/WakeWord`.
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime) — MIT.
+- [ONNX Runtime](https://github.com/microsoft/onnxruntime) — MIT, only in builds with `REDOS_ONNXRUNTIME=1` (the wake word).
 - [Sparkle](https://sparkle-project.org) — MIT.
 - Local models run through [Ollama](https://ollama.com); Gemma models are subject to the
   [Gemma terms of use](https://ai.google.dev/gemma/terms).
