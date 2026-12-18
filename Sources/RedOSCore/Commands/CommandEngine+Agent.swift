@@ -28,6 +28,9 @@ extension CommandEngine {
     /// Returns the agent's closing summary.
     public func runAgent(_ task: String, onStep: StepHandler? = nil) async -> Result<String?, ActionError> {
         guard let agent, let observer else { return .failure(.failed(String(localized: "No agent configured."))) }
+        if let streaming = agent as? any StreamingActing, streaming.streamsLines {
+            return await runStreamingAgent(task, agent: streaming, observer: observer, onStep: onStep)
+        }
         let context = await withContext(task)
         var history: [String] = []
         var repeats = 0
@@ -129,10 +132,13 @@ extension CommandEngine {
         }
     }
 
-    private func isAllowedForAgent(_ request: ActionRequest) -> Bool {
-        guard ModelAgent.allowedActions.contains(request.actionID) || request.actionID == "mouse.click" else {
-            return false
-        }
+    /// Clicks by position (on a screenshot) and key combinations are written only by the agents that know them.
+    static let agentInputActions: Set<String> = ["mouse.click", "key.press"]
+
+    func isAllowedForAgent(_ request: ActionRequest) -> Bool {
+        guard ModelAgent.allowedActions.contains(request.actionID)
+            || Self.agentInputActions.contains(request.actionID)
+        else { return false }
         guard let action = registry.action(for: request.actionID) else { return true }
         return action.risk < .dangerous && policy.decide(for: action) != .deny
     }

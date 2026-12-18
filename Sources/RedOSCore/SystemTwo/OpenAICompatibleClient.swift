@@ -1,7 +1,7 @@
 import Foundation
 
 /// OpenAI Chat Completions API; also used for Google Gemini through its OpenAI-compatible endpoint.
-public struct OpenAICompatibleClient: ChatCompleting, ModelListing {
+public struct OpenAICompatibleClient: ChatStreaming, ModelListing {
     public let service: String
     public let baseURL: URL
     public let model: String
@@ -50,6 +50,24 @@ public struct OpenAICompatibleClient: ChatCompleting, ModelListing {
             throw ProviderError.emptyResponse
         }
         return ChatResponse(message: message, logprobs: nil)
+    }
+
+    public func streamChat(_ messages: [ChatMessage], maxTokens: Int?) -> AsyncThrowingStream<String, any Error> {
+        var body: [String: JSONValue] = [
+            "model": .string(model),
+            "messages": .array(messages.map(\.jsonValue)),
+            "stream": .bool(true),
+        ]
+        if let maxTokens { body["max_tokens"] = .number(Double(maxTokens)) }
+        do {
+            let request = try HTTP.request(
+                baseURL.appending(path: "chat/completions"), method: "POST", headers: authorization,
+                body: .object(body)
+            )
+            return StreamedReply.stream(request, format: .openAI, service: service, session: session)
+        } catch {
+            return AsyncThrowingStream { $0.finish(throwing: error) }
+        }
     }
 
     public func preload() async {}

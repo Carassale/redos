@@ -9,6 +9,11 @@ public struct ActionRegistry: Sendable {
         actions.values.sorted { $0.id < $1.id }
     }
 
+    /// The actions requests are routed and planned to: all but the agent's own.
+    public var routable: [any Action] {
+        all.filter { !($0 is any AgentOnlyAction) }
+    }
+
     public func action(for id: String) -> (any Action)? {
         actions[id]
     }

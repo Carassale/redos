@@ -280,6 +280,15 @@ struct CloudSettingsView: View {
                     """)
                     .font(.footnote).foregroundStyle(.secondary)
             }
+            Section {
+                Toggle("Run screen steps as they are written", isOn: $settings.agentStreams)
+            } footer: {
+                Text("""
+                    The screen agent writes one command per line and RedOS runs each one while the model is still \
+                    writing the next. Off: the previous agent, one step per reply.
+                    """)
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             if settings.systemTwoProvider != .ollama, !settings.offlineOnly {
                 Section {
                     Stepper(value: $settings.dailyCloudLimit, in: 0...1000, step: 10) {

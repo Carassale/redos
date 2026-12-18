@@ -387,3 +387,5 @@
 "Morning briefing" = "Briefing del mattino";
 "Proactivity" = "Proattività";
 "Meetings, low battery, call apps, a morning briefing. Jev decides: speak, notify or stay quiet." = "Riunioni, batteria scarica, app di call, briefing del mattino. Jev decide se parlare, notificare o tacere.";
+"Run screen steps as they are written" = "Esegui i passi sullo schermo mentre vengono scritti";
+"The screen agent writes one command per line and RedOS runs each one while the model is still writing the next. Off: the previous agent, one step per reply." = "L'agente scrive un comando per riga e RedOS esegue ognuno mentre il modello sta ancora scrivendo il successivo. Spento: l'agente precedente, un passo per risposta.";

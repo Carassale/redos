@@ -4,7 +4,7 @@ import Foundation
 /// time, ~0.7 s with the network) instead of a System Two reply (3–5 s): a click on a listed element or a
 /// scroll, and after each step whether the task is finished. Typing, opening apps, answers and anything Jev is
 /// unsure about go to `fallback` (System Two). Measured on eval/agent.jsonl (`make eval-jev`).
-public struct JevAgent: Acting {
+public struct JevAgent: StreamingActing {
     static let minimumProbability = 0.7
     static let minimumElementProbability = 0.6
     /// Stopping early is harmless, so "finished" only has to win the two-way choice.
@@ -29,17 +29,54 @@ public struct JevAgent: Acting {
     public func next(
         task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry
     ) async throws -> AgentStep {
-        let elements = Self.elements(in: screen)
-        let state = Self.state(task: task, history: history, screen: screen)
-        let questions = history.isEmpty ? Self.firstStepQuestions(elements) : Self.laterStepQuestions(elements)
-        if !elements.isEmpty || !history.isEmpty,
-           let answers = try? await jev.decide(state: state, questions: questions),
-           let step = Self.step(from: answers, history: history, task: task) {
-            return step
-        }
+        if let step = await quickStep(task: task, history: history, screen: screen) { return step }
         return try await fallback.next(
             task: task, history: history, screen: screen, screenshot: screenshot, registry: registry
         )
+    }
+
+    /// Jev's step when it is sure of it; nil hands the step to the fallback.
+    func quickStep(task: String, history: [String], screen: String) async -> AgentStep? {
+        let elements = Self.elements(in: screen)
+        guard !elements.isEmpty || !history.isEmpty else { return nil }
+        let state = Self.state(task: task, history: history, screen: screen)
+        let questions = history.isEmpty ? Self.firstStepQuestions(elements) : Self.laterStepQuestions(elements)
+        guard let answers = try? await jev.decide(state: state, questions: questions) else { return nil }
+        return Self.step(from: answers, history: history, task: task)
+    }
+
+    /// Streams when the fallback does: Jev's quick step is a one-line turn, otherwise the fallback writes the turn.
+    public var streamsLines: Bool {
+        (fallback as? any StreamingActing)?.streamsLines ?? false
+    }
+
+    public func lines(
+        task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry
+    ) -> AsyncThrowingStream<AgentLine, any Error> {
+        AsyncThrowingStream { continuation in
+            let work = Task {
+                do {
+                    if let step = await quickStep(task: task, history: history, screen: screen) {
+                        continuation.yield(.step(step))
+                    } else if let streaming = fallback as? any StreamingActing {
+                        let lines = streaming.lines(
+                            task: task, history: history, screen: screen, screenshot: screenshot, registry: registry
+                        )
+                        for try await line in lines {
+                            continuation.yield(line)
+                        }
+                    } else {
+                        continuation.yield(.step(try await fallback.next(
+                            task: task, history: history, screen: screen, screenshot: screenshot, registry: registry
+                        )))
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in work.cancel() }
+        }
     }
 
     /// The numbered elements of the observer's listing ("[12] button \"Save\"").

@@ -51,7 +51,7 @@ public struct SystemOneRouter: CommandRouting {
     }
 
     public var question: JevChoiceQuestion {
-        let actions = registry.all.map { JevOption(label: $0.id, description: $0.summary) }
+        let actions = registry.routable.map { JevOption(label: $0.id, description: $0.summary) }
         let multiStep = JevOption(
             label: Self.multiStepLabel,
             description: "Several of the actions above in sequence (e.g. open an app and then go to a website in it),"

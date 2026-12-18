@@ -48,7 +48,7 @@ public actor UsageStore {
 }
 
 /// Counts cloud calls and switches to the local fallback once the daily request limit is reached.
-public struct MeteredClient: ChatCompleting {
+public struct MeteredClient: ChatStreaming {
     private let inner: any ChatCompleting
     private let fallback: any ChatCompleting
     private let store: UsageStore
@@ -83,6 +83,39 @@ public struct MeteredClient: ChatCompleting {
             """)
         try? await store.record(tokens: characters / 4)
         return response
+    }
+
+    /// Streams when the provider can, with the same limit, fallback and usage count as `chat`.
+    public func streamChat(_ messages: [ChatMessage], maxTokens: Int?) -> AsyncThrowingStream<String, any Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                let overLimit = dailyLimit > 0 ? await store.today().requests >= dailyLimit : false
+                let source = overLimit ? fallback : inner
+                let start = ContinuousClock.now
+                var reply = 0
+                var first: String?
+                do {
+                    for try await delta in source.chatDeltas(messages, maxTokens: maxTokens) {
+                        if first == nil { first = Timing.since(start) }
+                        reply += delta.count
+                        continuation.yield(delta)
+                    }
+                } catch {
+                    Timing.note("cloud stream failed after \(Timing.since(start)) s: \(error.localizedDescription)")
+                    continuation.finish(throwing: error)
+                    return
+                }
+                continuation.finish()
+                guard !overLimit else { return }
+                let prompt = messages.reduce(0) { $0 + $1.content.count }
+                Timing.note("""
+                    cloud stream \(type(of: inner)) first text \(first ?? "-") s, total \(Timing.since(start)) s, \
+                    prompt \(prompt) chars, reply \(reply) chars
+                    """)
+                try? await store.record(tokens: (prompt + reply) / 4)
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
     }
 
     public func preload() async {

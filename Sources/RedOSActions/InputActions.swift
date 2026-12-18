@@ -86,6 +86,27 @@ struct ClickAction: Action {
     }
 }
 
+/// A key combination for the screen agent ("cmd+t", "return"); System One keeps routing to its own actions.
+struct KeyPressAction: AgentOnlyAction {
+    let id = "key.press"
+    let summary = "Press a key or key combination in the frontmost app, e.g. cmd+t or return."
+    let risk = RiskLevel.moderate
+    let parameters = [ActionParameter("keys", description: "Keys joined by +, e.g. cmd+shift+t")]
+    let requiredPermissions = [Permission.accessibility]
+
+    @MainActor
+    func run(_ arguments: ActionArguments) async throws {
+        let text = try arguments.string("keys")
+        guard let chord = KeyChord(text) else { throw ActionError.invalidArgument("keys", text) }
+        var flags: CGEventFlags = []
+        if chord.modifiers.contains(.command) { flags.insert(.maskCommand) }
+        if chord.modifiers.contains(.shift) { flags.insert(.maskShift) }
+        if chord.modifiers.contains(.option) { flags.insert(.maskAlternate) }
+        if chord.modifiers.contains(.control) { flags.insert(.maskControl) }
+        try InputEvents.press(keyCode: CGKeyCode(chord.virtualKey), flags: flags)
+    }
+}
+
 enum InputEvents {
     static var creationFailed: ActionError {
         .failed(String(localized: "Could not create input event."))

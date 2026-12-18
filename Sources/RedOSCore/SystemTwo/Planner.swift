@@ -74,7 +74,7 @@ public struct ModelPlanner: Planning {
 
     /// Constant prompt over ~512 tokens: Gemma-style models then reuse the KV cache (~1 s saved).
     static func systemPrompt(for registry: ActionRegistry) -> String {
-        let catalog = registry.all.map { action in
+        let catalog = registry.routable.map { action in
             let parameters = action.parameters
                 .map { "\($0.name)\(ArgumentExtractor.typeHint($0))\($0.isRequired ? "" : " optional")" }
                 .joined(separator: ", ")
