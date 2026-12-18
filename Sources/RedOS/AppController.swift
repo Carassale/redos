@@ -66,6 +66,7 @@ final class AppController {
     /// Rebuilds the command engine, the wake word and the MCP server from the current settings.
     func reload(_ settings: AppSettings = AppSettings()) {
         self.settings = settings
+        commandPanel.model.agentMode = settings.agentMode
         rebuildEngine(settings)
         configureWakeWord(settings)
         configureMCPServer(settings)

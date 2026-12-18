@@ -7,7 +7,8 @@ public protocol StreamingActing: Acting {
 
     /// The lines of one turn, as they are written; the engine stops reading when it needs a fresh look.
     func lines(
-        task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry
+        task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry,
+        mode: AgentMode
     ) -> AsyncThrowingStream<AgentLine, any Error>
 }
 
@@ -39,6 +40,7 @@ public struct LineAgent: StreamingActing {
         open url ADDRESS         open a web page, e.g. open url apple.com
         read                     read the visible text of the window
         click X Y                click screenshot pixels (only when a screenshot is attached)
+        point #N "label"         show the user element N with a short note, without acting (also point X Y "label")
         done "summary"           the task is complete or impossible: one short sentence in the user's language
         Rules:
         - Each line runs as soon as you finish writing it, in order.
@@ -67,11 +69,28 @@ public struct LineAgent: StreamingActing {
         done "Ho scritto l'utente: inserisci tu la password."
         """
 
-    static func message(task: String, history: [String], screen: String, screenshot: Screenshot?) -> String {
+    /// The mode, when it changes what the model should write.
+    static func modeNote(_ mode: AgentMode) -> String? {
+        switch mode {
+        case .guide:
+            "Mode: guide. Never act: show the user what to click or fill with point lines, in order (point #N \"what "
+                + "to do\"), then write done with a short explanation in the user's language."
+        case .dryRun:
+            "Mode: dry run. Write the commands you would run on this screen; nothing will run and you will not see "
+                + "the result, so stop after the commands this screen allows."
+        case .background, .drive:
+            nil
+        }
+    }
+
+    static func message(
+        task: String, history: [String], screen: String, screenshot: Screenshot?, mode: AgentMode = .standard
+    ) -> String {
         let steps = history.isEmpty
             ? "none"
             : history.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
-        var message = "Task: \(task)\nCommands already run:\n\(steps)\nScreen:\n\(screen)"
+        var message = (modeNote(mode).map { $0 + "\n" } ?? "")
+            + "Task: \(task)\nCommands already run:\n\(steps)\nScreen:\n\(screen)"
         if let screenshot {
             message += "\nA screenshot of this window is attached (\(screenshot.width)x\(screenshot.height) pixels)."
                 + " If what you must click is visible in it but not listed, write click X Y in its pixels."
@@ -80,12 +99,13 @@ public struct LineAgent: StreamingActing {
     }
 
     public func lines(
-        task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry
+        task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry,
+        mode: AgentMode
     ) -> AsyncThrowingStream<AgentLine, any Error> {
         let messages: [ChatMessage] = [
             .system(Self.systemPrompt),
             .user(
-                Self.message(task: task, history: history, screen: screen, screenshot: screenshot),
+                Self.message(task: task, history: history, screen: screen, screenshot: screenshot, mode: mode),
                 images: screenshot.map { [$0.jpeg] }
             ),
         ]
@@ -128,7 +148,9 @@ public struct LineAgent: StreamingActing {
     public func next(
         task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry
     ) async throws -> AgentStep {
-        let lines = lines(task: task, history: history, screen: screen, screenshot: screenshot, registry: registry)
+        let lines = lines(
+            task: task, history: history, screen: screen, screenshot: screenshot, registry: registry, mode: .standard
+        )
         for try await line in lines {
             if case .step(let step) = line { return step }
         }

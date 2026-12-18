@@ -53,7 +53,8 @@ private struct ScriptedLines: StreamingActing {
     ) async throws -> AgentStep { .done(nil) }
 
     func lines(
-        task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry
+        task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry,
+        mode: AgentMode
     ) -> AsyncThrowingStream<AgentLine, any Error> {
         let turn = counter.turns < turns.count ? turns[counter.turns] : [.step(.done("fine"))]
         counter.turns += 1
@@ -239,7 +240,10 @@ struct StreamingAgentTests {
     @Test func lineAgentStreamsLinesFromTheModel() async throws {
         let agent = LineAgent(client: ChunkedChat(pieces: ["fill #2 \"piz", "za\"\npress #1\ndo", "ne \"Fatto.\""]))
         var lines: [AgentLine] = []
-        for try await line in agent.lines(task: "x", history: [], screen: "", screenshot: nil, registry: registry()) {
+        let stream = agent.lines(
+            task: "x", history: [], screen: "", screenshot: nil, registry: registry(), mode: .background
+        )
+        for try await line in stream {
             lines.append(line)
         }
         #expect(lines == [

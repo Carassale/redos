@@ -8,7 +8,10 @@ final class HUDModel {
     var text = ""
     var isOpen = false
     var notch = NotchGeometry()
+    /// A question the agent waits on (send, delete, pay, password).
+    var question: String?
     @ObservationIgnored var onStop: () -> Void = {}
+    @ObservationIgnored var onAnswer: (Bool) -> Void = { _ in }
 }
 
 struct HUDView: View {
@@ -30,22 +33,47 @@ struct HUDView: View {
         } trailing: {
             StopButton(action: model.onStop)
         } content: {
-            HStack(spacing: 8) {
-                Text(verbatim: model.text)
-                    .font(.callout)
-                    .foregroundStyle(RedPalette.text)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .contentTransition(.opacity)
-                Spacer(minLength: 8)
-                Text(verbatim: "⌃⌥⎋")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            if let question = model.question {
+                questionRow(question)
+            } else {
+                progressRow
             }
-            .animation(.smooth(duration: 0.2), value: model.text)
         }
         .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
         .ignoresSafeArea()
+    }
+
+    private func questionRow(_ question: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(RedPalette.warning)
+            Text(verbatim: question)
+                .font(.callout)
+                .foregroundStyle(RedPalette.text)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 8)
+            Button("Cancel") { model.onAnswer(false) }
+                .controlSize(.small)
+            Button("Confirm") { model.onAnswer(true) }
+                .controlSize(.small)
+                .keyboardShortcut(.defaultAction)
+        }
+    }
+
+    private var progressRow: some View {
+        HStack(spacing: 8) {
+            Text(verbatim: model.text)
+                .font(.callout)
+                .foregroundStyle(RedPalette.text)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .contentTransition(.opacity)
+            Spacer(minLength: 8)
+            Text(verbatim: "⌃⌥⎋")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .animation(.smooth(duration: 0.2), value: model.text)
     }
 }
 
@@ -55,6 +83,7 @@ final class HUDController {
     private let model = HUDModel()
     private var pending: Task<Void, Never>?
     private var closing: Task<Void, Never>?
+    private var waiting: CheckedContinuation<Bool, Never>?
     private lazy var panel: NSPanel = {
         let panel = HUDPanel(
             contentRect: .zero,
@@ -107,7 +136,32 @@ final class HUDController {
         model.text = text
     }
 
+    /// Waits for Confirm or Cancel (or `answer(_:)`, from a spoken yes/no); Stop and cancellation mean no.
+    func ask(_ question: String) async -> Bool {
+        answer(false)
+        model.question = question
+        show(question, after: .zero)
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                self.waiting = continuation
+                model.onAnswer = { [weak self] in self?.answer($0) }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.answer(false) }
+        }
+    }
+
+    var isAsking: Bool { waiting != nil }
+
+    func answer(_ yes: Bool) {
+        model.question = nil
+        let continuation = waiting
+        waiting = nil
+        continuation?.resume(returning: yes)
+    }
+
     func hide() {
+        answer(false)
         pending?.cancel()
         pending = nil
         guard panel.isVisible, closing == nil else { return }

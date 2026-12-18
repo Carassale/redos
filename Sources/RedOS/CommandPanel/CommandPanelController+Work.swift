@@ -50,6 +50,16 @@ extension CommandPanelController {
         }
     }
 
+    /// What the agent needs from the panel: a yes before sending, deleting, paying or typing a password (asked in
+    /// the HUD, answered with a click or a spoken "sì" / "no").
+    func agentHooks() -> AgentHooks {
+        AgentHooks(confirm: { [weak self] question in
+            guard let self else { return false }
+            if speaksAnswers { say(question) }
+            return await hud.ask(question)
+        })
+    }
+
     /// Plans that only ask external tools (MCP) do not drive the Mac: they stay in the panel like a question,
     /// with the same states (consulting the source, writing the answer).
     func runPlan(_ plan: ResolvedPlan) async {
@@ -174,6 +184,11 @@ extension CommandPanelController {
             let text = await listener.stop().trimmingCharacters(in: CharacterSet(charactersIn: " ."))
             guard isCorrecting else { return }
             guard !text.isEmpty else { return openCorrectionMicrophone() }
+            // The agent is waiting on a question in the HUD: "sì" / "no" answer it.
+            if hud.isAsking, let yes = ConfirmationReply.parse(text) {
+                hud.answer(yes)
+                return openCorrectionMicrophone()
+            }
             let correction = await engine.classifyCorrection(text, task: runningTask ?? "", done: progress)
             guard isCorrecting else { return }
             apply(correction, said: text)

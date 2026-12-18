@@ -37,4 +37,8 @@ final class CommandPanelModel {
     /// Microphone level, 0...1.
     var level: Float = 0
     var isSpeaking = false
+    /// What the screen agent may do; the panel can change it for the next tasks.
+    var agentMode = AgentMode.standard {
+        didSet { UserDefaults.standard.set(agentMode.rawValue, forKey: AgentMode.defaultsKey) }
+    }
 }

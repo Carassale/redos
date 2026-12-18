@@ -83,13 +83,21 @@ public struct AccessibilityObserver: ScreenObserving {
 
     /// The screen is streamed only while a task runs, and only when the user lets the assistant see it.
     @MainActor
-    public func begin() async {
+    public func begin(mode: AgentMode) async {
+        InputEvents.keepsPointer = !mode.movesPointer
         if seesScreen { await ScreenStream.shared.start() }
     }
 
     @MainActor
     public func end() async {
+        InputEvents.keepsPointer = false
         await ScreenStream.shared.stop()
+    }
+
+    @MainActor
+    public func locate(_ target: String) -> CGRect? {
+        guard AXIsProcessTrusted() else { return nil }
+        return (try? ScreenReader.find(target))?.element.frame
     }
 
     @MainActor

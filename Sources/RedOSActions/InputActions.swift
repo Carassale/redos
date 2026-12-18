@@ -74,6 +74,12 @@ struct ClickAction: Action {
 
     @MainActor
     func run(_ arguments: ActionArguments) async throws {
+        if InputEvents.keepsPointer {
+            // Background: press what is under the point instead of moving the user's pointer there.
+            guard let x = arguments.integer("x"), let y = arguments.integer("y") else { throw InputEvents.pointerKept }
+            try ScreenReader.press(at: CGPoint(x: x, y: y))
+            return
+        }
         var point = CGEvent(source: nil)?.location ?? .zero
         if let x = arguments.integer("x"), let y = arguments.integer("y") {
             point = CGPoint(x: x, y: y)
@@ -108,8 +114,15 @@ struct KeyPressAction: AgentOnlyAction {
 }
 
 enum InputEvents {
+    /// Background mode: the agent works through Accessibility and the user's pointer stays where it is.
+    @MainActor static var keepsPointer = false
+
     static var creationFailed: ActionError {
         .failed(String(localized: "Could not create input event."))
+    }
+
+    static var pointerKept: ActionError {
+        .failed(String(localized: "This needs the mouse: switch the agent to Drive mode."))
     }
 
     static func post(_ type: CGEventType, at point: CGPoint, button: CGMouseButton) throws(ActionError) {
@@ -119,7 +132,9 @@ enum InputEvents {
         event.post(tap: .cghidEventTap)
     }
 
+    @MainActor
     static func click(at point: CGPoint) throws(ActionError) {
+        guard !keepsPointer else { throw pointerKept }
         try post(.mouseMoved, at: point, button: .left)
         try post(.leftMouseDown, at: point, button: .left)
         try post(.leftMouseUp, at: point, button: .left)

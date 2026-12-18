@@ -243,7 +243,9 @@ final class CommandPanelController {
             actionSummary = plan.steps.map(CommandEngine.describe).joined(separator: " → ")
             await confirmOrRun(needsConfirmation ? .confirmingPlan(plan) : nil) { await runPlan(plan) }
         case .agent(let task):
-            await run(task) { [engine] in await engine.runAgent(task, onStep: $0) }
+            let mode = model.agentMode
+            let hooks = agentHooks()
+            await run(task) { [engine] in await engine.runAgent(task, mode: mode, hooks: hooks, onStep: $0) }
         case .research(let question, let query):
             await research(question, query: query)
         case .diagram(let request, let description):

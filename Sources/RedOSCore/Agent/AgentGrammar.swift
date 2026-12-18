@@ -10,9 +10,10 @@ public enum AgentLine: Sendable, Equatable {
 ///
 ///     press #12              press "Save"          fill #4 "pizza"        type "ciao"
 ///     click 340 210 [right]  scroll down [5]       open app Safari        open url apple.com
-///     key cmd+t              read                  done "Fatto."
+///     key cmd+t              read                  point #12 "Qui"        point 340 210 "Qui"
+///     done "Fatto."
 ///
-/// `#N` is an element of the Accessibility listing; `click` is in screenshot pixels.
+/// `#N` is an element of the Accessibility listing; `click` and `point X Y` are screenshot pixels.
 public enum AgentGrammar {
     /// The model's reply text for "nothing here": blank lines, code fences, comments.
     static func isFiller(_ line: String) -> Bool {
@@ -34,6 +35,7 @@ public enum AgentGrammar {
                 ? .act(ActionRequest("key.press", ["keys": rest[0].lowercased()])) : nil
         },
         "read": { rest in rest.isEmpty ? .act(ActionRequest("ui.read")) : nil },
+        "point": point,
         "done": { rest in rest.count <= 1 ? .done(rest.first.flatMap { $0.isEmpty ? nil : $0 }) : nil },
     ]
 
@@ -51,6 +53,7 @@ public enum AgentGrammar {
     public static func line(for step: AgentStep) -> String {
         switch step {
         case .done(let summary): summary.map { "done \(quoted($0))" } ?? "done"
+        case .point(let pointer): "point \(pointer.target) " + quoted(pointer.label)
         case .act(let request): line(for: request)
         }
     }
@@ -160,6 +163,34 @@ public enum AgentGrammar {
         case "url": return rest.count == 2 ? .act(ActionRequest("url.open", ["url": value])) : nil
         default: return nil
         }
+    }
+}
+
+extension AgentGrammar {
+    fileprivate static func point(_ rest: [String]) -> AgentStep? {
+        if let first = rest.first, first.hasPrefix("#") {
+            guard let number = Int(first.dropFirst()), rest.count <= 2 else { return nil }
+            return .point(AgentPointer(target: "#\(number)", label: rest.count == 2 ? rest[1] : ""))
+        }
+        guard (2...3).contains(rest.count), let x = Int(rest[0]), let y = Int(rest[1]) else { return nil }
+        return .point(AgentPointer(target: "\(x) \(y)", label: rest.count == 3 ? rest[2] : ""))
+    }
+}
+
+/// What Guide mode shows: an element ("#12") or a point in screenshot pixels ("340 210"), with a short label.
+public struct AgentPointer: Sendable, Equatable {
+    public let target: String
+    public let label: String
+
+    public init(target: String, label: String) {
+        self.target = target
+        self.label = label
+    }
+
+    /// Screenshot pixels for "340 210".
+    public var pixel: (x: Int, y: Int)? {
+        let parts = target.split(separator: " ").compactMap { Int($0) }
+        return parts.count == 2 ? (parts[0], parts[1]) : nil
     }
 }
 

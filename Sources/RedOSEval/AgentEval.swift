@@ -22,6 +22,7 @@ private struct FallbackMarker: Acting {
 private func label(_ step: AgentStep) -> String {
     switch step {
     case .done: "finished"
+    case .point(let pointer): pointer.target
     case .act(let request) where request.actionID == "scroll": "scroll_\(request.arguments["direction"] ?? "")"
     case .act(let request): request.arguments["target"] ?? request.actionID
     }

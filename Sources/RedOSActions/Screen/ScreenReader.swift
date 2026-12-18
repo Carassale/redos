@@ -156,6 +156,22 @@ enum ScreenReader {
         return title.map { "\(name) — \($0)" } ?? name
     }
 
+    /// Presses the element under a screen point (top-left origin) without moving the pointer.
+    static func press(at point: CGPoint) throws(ActionError) {
+        var hit: AXUIElement?
+        let system = AXUIElementCreateSystemWide()
+        guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &hit) == .success,
+              var element = hit
+        else { throw .failed(String(localized: "Nothing to press there.")) }
+        // Text and images inside a button: climb to the first ancestor that can be pressed.
+        for _ in 0..<4 {
+            if AXUIElementPerformAction(element, kAXPressAction as CFString) == .success { return }
+            guard let parent = element.element(kAXParentAttribute) else { break }
+            element = parent
+        }
+        throw .failed(String(localized: "Nothing to press there."))
+    }
+
     /// "#12" picks from the latest snapshot; a name is matched on screen, then in the app's menus.
     static func find(_ target: String) throws(ActionError) -> ScreenElement {
         if target.hasPrefix("#"), let id = Int(target.dropFirst()) {
@@ -265,7 +281,10 @@ enum ScreenReader {
         }
 
         private mutating func add(_ element: AXUIElement, kind: String, isField: Bool) {
-            let value = isField ? element.string(kAXValueAttribute).map { String($0.prefix(80)) } : nil
+            // Password fields are named as such and their value is never read.
+            let isSecure = isField && element.string(kAXSubroleAttribute) == kAXSecureTextFieldSubrole
+            let kind = isSecure ? "password field" : kind
+            let value = isField && !isSecure ? element.string(kAXValueAttribute).map { String($0.prefix(80)) } : nil
             let label = element.string(kAXTitleAttribute)
                 ?? element.string(kAXDescriptionAttribute)
                 ?? (isField ? element.string(kAXPlaceholderValueAttribute) : nil)

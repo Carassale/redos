@@ -282,6 +282,14 @@ struct CloudSettingsView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section {
+                AgentModePicker(mode: $settings.agentMode)
+            } footer: {
+                Text(verbatim: settings.agentMode.explanation + " " + String(localized: """
+                    Sending, deleting, paying and passwords always ask first; ⌃⌥⎋ stops the agent at any time.
+                    """))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Section {
                 Toggle("Run screen steps as they are written", isOn: $settings.agentStreams)
             } footer: {
                 Text("""
