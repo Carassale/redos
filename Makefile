@@ -31,7 +31,7 @@ export SDKROOT ?= $(CLT_SDK)
 endif
 endif
 
-.PHONY: all build app sign run install release publish test test-live test-live-copilot eval eval-jev lint format clean cert models ollama-tune
+.PHONY: all build app sign run install release publish test test-live test-live-copilot eval eval-jev lint format clean cert models ollama-tune doctor
 
 all: app
 
@@ -147,6 +147,10 @@ eval-jev:
 	swift run -c release RedOSEval --jev-url $(JEV_URL) --jev-model $(JEV_MODEL) --jev-intents \
 		--extract-model $(EXTRACTION_MODEL) --out eval/runs/$$(date +%Y%m%d-%H%M%S)-jev.jsonl $(EVAL_FLAGS)
 	swift run -c release RedOSEval --jev-url $(JEV_URL) --jev-model $(JEV_MODEL) --agent
+
+# What RedOS is missing (permissions, assistant key, models, shortcuts), from the readiness.json it writes.
+doctor:
+	@scripts/doctor.sh || true
 
 lint:
 	TOOLCHAIN_DIR=$(TOOLCHAIN_DIR) swiftlint --strict

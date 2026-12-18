@@ -548,6 +548,7 @@ All in `~/Library/Application Support/RedOS/`:
 | `usage.json` | cloud requests and tokens per day |
 | `mcp.json` | MCP servers used by RedOS |
 | `Diagrams/` | generated diagrams |
+| `readiness.json` | what RedOS has and what it is missing (permissions, assistant, whether the key is there but never the key, speech and local models, shortcuts), rewritten at launch and on every request; `issues` is empty when nothing is missing |
 
 Preferences are in the `dev.redos.RedOS` defaults domain; secrets in the Keychain (service `dev.redos.RedOS`).
 
@@ -557,6 +558,9 @@ To report a problem or ask for a feature: **Report…** next to an error in the 
 Problem…** / **Send a Request to the Developer…**, or say “segnala un problema” / “richiesta allo
 sviluppatore: …” (“report a bug”, “feature request: …”). RedOS opens a pre-filled GitHub issue with the
 command, the error, the version and the models (never API keys): review it and send it from the browser.
+
+First run **`make doctor`** from the source folder (or `scripts/doctor.sh`). It reads `readiness.json` and
+says in plain words what is missing and which System Settings page to open. It changes nothing.
 
 | Problem | Fix |
 |---|---|
@@ -592,6 +596,7 @@ eval/             evaluation datasets
 | `make run` | build, bundle, sign and launch `build/RedOS.app` |
 | `make app` / `make install` | build the bundle / copy it to /Applications |
 | `make test` | unit tests |
+| `make doctor` | what RedOS is missing, from `readiness.json` |
 | `make lint` / `make format` | SwiftLint / swift-format |
 | `make models` | pull the default Ollama models |
 | `make ollama-tune` | 2 cache slots per model in Ollama (faster) |

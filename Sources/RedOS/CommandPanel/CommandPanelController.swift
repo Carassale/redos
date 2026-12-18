@@ -62,6 +62,8 @@ final class CommandPanelController {
     var onTakeNotes: ((Bool) async -> String?)?
     /// Puts together the day's briefing.
     var onBriefing: (() async -> String)?
+    /// Every request, after it is understood: AppController refreshes readiness.json.
+    var onRequest: (@MainActor () -> Void)?
     /// The panel is hidden on purpose while actions drive the Mac (keystrokes must not land in it).
     var isDrivingMac = false
     /// A result (answer, error, confirmation) arrived while the panel was closed.
@@ -214,21 +216,8 @@ final class CommandPanelController {
         await handle(resolution, input: input)
     }
 
-    /// A scheduled or app-launch routine: skipped while the user is busy with RedOS.
-    func runRoutine(named name: String) {
-        guard listening == nil, model.state != .working, model.state != .listening else { return }
-        isVoiceCommand = false
-        currentRequest = nil
-        start { [self] in
-            let resolution = await engine.resolveRoutine(named: name, triggered: true)
-            if case .plan(_, true) = resolution {
-                show()
-            }
-            await handle(resolution, input: name)
-        }
-    }
-
     func handle(_ resolution: Resolution, input: String) async {
+        onRequest?()
         switch resolution {
         case .unrecognized:
             fail(String(localized: "I don't know how to do that yet."), spoken: "I don't know how to do that yet.")

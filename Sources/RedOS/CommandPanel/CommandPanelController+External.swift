@@ -42,4 +42,18 @@ extension CommandPanelController {
         submit()
         return true
     }
+
+    /// A scheduled or app-launch routine: skipped while the user is busy with RedOS.
+    func runRoutine(named name: String) {
+        guard listening == nil, model.state != .working, model.state != .listening else { return }
+        isVoiceCommand = false
+        currentRequest = nil
+        start { [self] in
+            let resolution = await engine.resolveRoutine(named: name, triggered: true)
+            if case .plan(_, true) = resolution {
+                show()
+            }
+            await handle(resolution, input: name)
+        }
+    }
 }

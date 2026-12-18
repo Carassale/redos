@@ -43,12 +43,15 @@ final class AppController {
     @ObservationIgnored var mcpActions: [any Action] = []
     @ObservationIgnored var settings = AppSettings()
     @ObservationIgnored let commandPanel: CommandPanelController
+    /// The global shortcuts and whether each could be registered, for readiness.json.
+    @ObservationIgnored var shortcuts: [Readiness.Shortcut] = []
 
     init() {
         commandPanel = CommandPanelController(engine: CommandEngine(registry: registry, audit: FileAuditLog()))
         commandPanel.onUnseenResultChange = { [weak self] in self?.hasUnseenResult = $0 }
         commandPanel.onTakeNotes = { [weak self] start in await self?.setTakingNotes(start) }
         commandPanel.onBriefing = { [weak self] in await self?.proactive.briefing() ?? "" }
+        commandPanel.onRequest = { [weak self] in self?.writeReadiness() }
         commandPanel.describeSetup = { [weak self] in
             let system = ProcessInfo.processInfo.operatingSystemVersionString
             return "RedOS \(AppInfo.version) · macOS \(system) · System One: \(self?.systemOneDescription ?? "")"
@@ -60,6 +63,7 @@ final class AppController {
             await Keychain.preload()
             self?.reload()
             self?.reloadMCPServers()
+            self?.writeReadiness()
         }
     }
 
@@ -229,16 +233,23 @@ final class AppController {
 
     func start() {
         let hotKeys = HotKeyCenter.shared
-        hotKeys.register(keyCode: kVK_Space, modifiers: optionKey) { [weak self] in self?.commandPanel.toggle() }
-        hotKeys.register(
+        let panel = hotKeys.register(keyCode: kVK_Space, modifiers: optionKey) { [weak self] in
+            self?.commandPanel.toggle()
+        }
+        let talk = hotKeys.register(
             keyCode: kVK_Space, modifiers: controlKey | optionKey,
             onPress: { [weak self] in self?.commandPanel.startListening() },
             onRelease: { [weak self] in self?.commandPanel.stopListening() }
         )
         // Kill switch.
-        hotKeys.register(keyCode: kVK_Escape, modifiers: controlKey | optionKey) { [weak self] in
+        let stop = hotKeys.register(keyCode: kVK_Escape, modifiers: controlKey | optionKey) { [weak self] in
             self?.commandPanel.stop()
         }
+        shortcuts = [
+            .init(name: String(localized: "Command panel"), keys: "⌥Space", registered: panel),
+            .init(name: String(localized: "Push to talk"), keys: "⌃⌥Space", registered: talk),
+            .init(name: String(localized: "Kill switch"), keys: "⌃⌥Esc", registered: stop),
+        ]
         triggers.start()
         proactive.start()
     }
