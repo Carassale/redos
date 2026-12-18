@@ -42,7 +42,7 @@ public struct CommandEngine: Sendable {
     public let registry: ActionRegistry
     public var parser: FastPathParser
     public var policy: Policy
-    private let router: (any CommandRouting)?
+    let router: (any CommandRouting)?
     let planner: (any Planning)?
     let assistant: (any Planning)?
     let agent: (any Acting)?
