@@ -81,6 +81,8 @@ struct HUDView: View {
 @MainActor
 final class HUDController {
     private let model = HUDModel()
+    /// The agent's cursor on screen; the kill switch clears it with the HUD.
+    let companion = CompanionCursor()
     private var pending: Task<Void, Never>?
     private var closing: Task<Void, Never>?
     private var waiting: CheckedContinuation<Bool, Never>?
@@ -158,6 +160,12 @@ final class HUDController {
         let continuation = waiting
         waiting = nil
         continuation?.resume(returning: yes)
+    }
+
+    /// The kill switch: the HUD, its question (answered no) and the companion cursor.
+    func hideAll() {
+        companion.hide()
+        hide()
     }
 
     func hide() {

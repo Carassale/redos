@@ -140,7 +140,7 @@ final class CommandPanelController {
     /// Kill switch: stops listening, speaking and whatever RedOS is doing.
     func stop() {
         speaker.stop()
-        hud.hide()
+        hud.hideAll()
         pendingAdditions = []
         endCorrections()
         if listening != nil {
@@ -243,9 +243,7 @@ final class CommandPanelController {
             actionSummary = plan.steps.map(CommandEngine.describe).joined(separator: " → ")
             await confirmOrRun(needsConfirmation ? .confirmingPlan(plan) : nil) { await runPlan(plan) }
         case .agent(let task):
-            let mode = model.agentMode
-            let hooks = agentHooks()
-            await run(task) { [engine] in await engine.runAgent(task, mode: mode, hooks: hooks, onStep: $0) }
+            await runAgent(task)
         case .research(let question, let query):
             await research(question, query: query)
         case .diagram(let request, let description):
