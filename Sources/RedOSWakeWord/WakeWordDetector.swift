@@ -1,9 +1,11 @@
 import Foundation
+#if canImport(OnnxRuntimeBindings)
 import OnnxRuntimeBindings
 
 /// openWakeWord on ONNX Runtime: 16 kHz audio → mel spectrogram → speech embeddings → wake word score.
 /// Audio is processed in 80 ms chunks, the same streaming steps as openWakeWord's Python package.
 public actor WakeWordDetector {
+    public static let isAvailable = true
     static let chunk = 1280
     /// Extra samples before each chunk so the mel frames line up across chunks.
     static let context = 480
@@ -89,14 +91,32 @@ struct ONNXModel {
     }
 }
 
+#else
+/// Built without ONNX Runtime (see Package.swift): the wake word cannot run and says so.
+public actor WakeWordDetector {
+    public static let isAvailable = false
+
+    public init(model: URL, featureModels: URL) throws {
+        throw WakeWordError.runtimeUnavailable
+    }
+
+    public func process(_ samples: [Float]) throws -> Float { 0 }
+
+    public func reset() {}
+}
+#endif
+
 public enum WakeWordError: Error, LocalizedError, Equatable {
     case invalidModel(String)
     case modelNotFound
+    case runtimeUnavailable
 
     public var errorDescription: String? {
         switch self {
         case .invalidModel(let name): String(localized: "The wake word model \(name) is not valid.")
         case .modelNotFound: String(localized: "The wake word model was not found.")
+        case .runtimeUnavailable:
+            String(localized: "This build of RedOS has no ONNX Runtime: the wake word is off.")
         }
     }
 }

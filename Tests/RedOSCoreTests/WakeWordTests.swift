@@ -22,7 +22,7 @@ enum SpeechVoice {
 
 /// The bundled "Hey Red" model against speech synthesized with `say` and the Samantha voice (the default
 /// voice differs between machines, e.g. CI runners).
-@Suite(.enabled(if: SpeechVoice.isAvailable))
+@Suite(.enabled(if: SpeechVoice.isAvailable && WakeWordDetector.isAvailable))
 struct WakeWordTests {
     private static let voice = SpeechVoice.name
     private static let models = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
