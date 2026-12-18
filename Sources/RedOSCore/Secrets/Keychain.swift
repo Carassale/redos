@@ -1,6 +1,6 @@
 import Foundation
 import Security
-import Synchronization
+import os
 
 /// API keys live in the login Keychain, readable only by this device. They share one item, read once and then
 /// kept in memory: with a self-signed app macOS asks again for every item after each update, so one item means
@@ -14,7 +14,7 @@ public enum Keychain {
         }
     }
 
-    private struct State {
+    private struct State: Sendable {
         var secrets: [String: String]?
         /// The user refused access: do not ask again until they save a key.
         var denied = false
@@ -24,7 +24,7 @@ public enum Keychain {
     private static let vaultAccount = "secrets"
     /// One item per secret, before 0.14.
     private static let legacyAccounts = SystemTwoProvider.allCases.map(\.rawValue) + ["jev", "mcp.server.token"]
-    private static let state = Mutex(State())
+    private static let state = OSAllocatedUnfairLock(initialState: State())
 
     /// Reads the secrets ahead of time, off the main thread, so a Keychain prompt never freezes the app.
     public static func preload() async {

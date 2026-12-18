@@ -1,11 +1,50 @@
 import RedOSCore
 import SwiftUI
 
+/// macOS 15 and later decide which windows open at launch with `defaultLaunchBehavior`; macOS 14 has no such
+/// modifier, so it runs the same scenes without it and `AppDelegate` closes what should not be open.
 @main
+enum RedOSMain {
+    static func main() {
+        // CI on older macOS: the binary loads (every newer symbol is weakly linked) and exits.
+        if CommandLine.arguments.contains("--self-check") {
+            print("RedOS \(AppInfo.version) loads on macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
+            exit(0)
+        }
+        if #available(macOS 15, *) {
+            RedOSApp.main()
+        } else {
+            RedOSLegacyApp.main()
+        }
+    }
+}
+
+@available(macOS 15, *)
 struct RedOSApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
-    private var controller: AppController { appDelegate.controller }
+    var body: some Scene {
+        MenuScene(controller: appDelegate.controller)
+        PermissionsWindow(controller: appDelegate.controller)
+            .defaultLaunchBehavior(.suppressed)
+        // Opens on Setup at first launch or while a permission is missing.
+        SettingsWindow(controller: appDelegate.controller)
+            .defaultLaunchBehavior(SettingsView.needsSetup ? .presented : .suppressed)
+    }
+}
+
+struct RedOSLegacyApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    var body: some Scene {
+        MenuScene(controller: appDelegate.controller)
+        PermissionsWindow(controller: appDelegate.controller)
+        SettingsWindow(controller: appDelegate.controller)
+    }
+}
+
+struct MenuScene: Scene {
+    let controller: AppController
 
     var body: some Scene {
         MenuBarExtra {
@@ -14,19 +53,28 @@ struct RedOSApp: App {
             // Filled circle: an answer arrived while the panel was closed.
             Image(systemName: controller.hasUnseenResult ? "circle.hexagongrid.circle.fill" : "circle.hexagongrid.fill")
         }
+    }
+}
 
+struct PermissionsWindow: Scene {
+    let controller: AppController
+
+    var body: some Scene {
         Window("Permissions", id: WindowID.permissions) {
             PermissionsView(permissions: controller.permissions)
         }
         .windowResizability(.contentSize)
-        .defaultLaunchBehavior(.suppressed)
+    }
+}
 
-        // Opens on Setup at first launch or while a permission is missing.
+struct SettingsWindow: Scene {
+    let controller: AppController
+
+    var body: some Scene {
         Window("Settings", id: WindowID.settings) {
             SettingsView(controller: controller)
         }
         .windowResizability(.contentSize)
-        .defaultLaunchBehavior(SettingsView.needsSetup ? .presented : .suppressed)
     }
 }
 

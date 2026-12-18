@@ -44,3 +44,31 @@ jobs:
           make app CONFIG=release
           codesign --verify --deep --strict build/RedOS.app
           /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" build/RedOS.app/Contents/Info.plist
+
+      # The package targets macOS 14: the binary must say so, and the bundle too.
+      - name: Deployment target 14
+        run: |
+          vtool -show-build build/RedOS.app/Contents/MacOS/RedOS | grep -E "minos 14\.0"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' build/RedOS.app/Contents/Info.plist)" = 14.0
+          ditto -c -k --keepParent build/RedOS.app RedOS-ci.zip
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: RedOS-ci
+          path: RedOS-ci.zip
+          retention-days: 3
+
+  # Built with the macOS 26 SDK above, loaded on macOS 14: every newer API must be weakly linked.
+  load-on-macos-14:
+    needs: build
+    runs-on: macos-14
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: RedOS-ci
+      - name: Launch check
+        run: |
+          ditto -x -k RedOS-ci.zip .
+          sw_vers
+          RedOS.app/Contents/MacOS/RedOS --self-check

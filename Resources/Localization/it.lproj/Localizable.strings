@@ -409,3 +409,5 @@
 "Sending, deleting, paying and passwords always ask first; ⌃⌥⎋ stops the agent at any time." = "Invio, eliminazione, pagamenti e password chiedono sempre prima; ⌃⌥⎋ ferma l'agente in qualsiasi momento.";
 "Cancel" = "Annulla";
 "Confirm" = "Conferma";
+"Allow RedOS in System Settings → Privacy & Security → Speech Recognition." = "Consenti RedOS in Impostazioni di Sistema → Privacy e sicurezza → Riconoscimento vocale.";
+"Turn on Dictation for %@ in System Settings → Keyboard (on-device model)." = "Attiva la Dettatura per %@ in Impostazioni di Sistema → Tastiera (modello sul dispositivo).";

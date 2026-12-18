@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Carassale/redos/actions/workflows/ci.yml/badge.svg)](https://github.com/Carassale/redos/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Carassale/redos?include_prereleases)](https://github.com/Carassale/redos/releases)
-![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **An open source alternative to OpenAI Skydive: local, in Italian, for the Mac.**
@@ -51,7 +51,7 @@ changes something asks first, and a kill switch stops everything at once.
 ## Features
 
 - **Text and voice**: an island that grows out of the notch on **⌥ Space**, push-to-talk on **⌃⌥ Space**, wake word
-  **“Hey Red”**. Speech is recognized on the Mac (SpeechAnalyzer); answers can be read aloud.
+  **“Hey Red”**. Speech is recognized on the Mac (SpeechAnalyzer on macOS 26, on-device Speech Recognition on macOS 14–15); answers can be read aloud.
 - **Mac control**: open and quit apps, open websites, type text, click, scroll, press buttons and fill
   fields by name (Accessibility), read the screen, run shell commands (always confirmed).
 - **Fast and local first**: a deterministic fast path and a small local model (Ollama, *System One*)
@@ -84,7 +84,7 @@ Italian as a first language. Details for the other products are as of December 2
 | | RedOS | OpenAI Skydive | Freefall |
 |---|---|---|---|
 | Source | open, MIT | closed | open, MIT |
-| Platforms | macOS 26+ | macOS 26+ (Windows announced) | macOS 14+ on Apple silicon; Windows and Linux in preview |
+| Platforms | macOS 14+ | macOS 26+ (Windows announced) | macOS 14+ on Apple silicon; Windows and Linux in preview |
 | Models | local (Ollama, Jev on the Mac) or your choice of cloud provider | OpenAI only | any provider or local model |
 | Works fully offline | yes, with local models | no | yes, with local models |
 | Price | free; you pay any cloud model you choose | ChatGPT Pro (from $100/month) or a Business Premium seat | free; you pay any cloud model you choose |
@@ -104,7 +104,7 @@ Freefall was a reference for the line grammar and the agent modes.
 
 | | |
 |---|---|
-| macOS | 26 (Tahoe) or later, Apple Silicon |
+| macOS | 14 (Sonoma) or later, Apple Silicon. Voice uses SpeechAnalyzer on macOS 26 and on-device Speech Recognition before (turn on Dictation for your language in System Settings → Keyboard) |
 | Memory | 16 GB or more for the local models (developed on 24 GB) |
 | Disk | ~10 GB for the local models (optional with a cloud provider) |
 | Local models | [Ollama](https://ollama.com) (installed from the Setup checklist) |

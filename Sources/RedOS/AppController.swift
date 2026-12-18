@@ -259,5 +259,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         controller.start()
+        if #unavailable(macOS 15) {
+            DispatchQueue.main.async { Self.closeLaunchWindows() }
+        }
+    }
+
+    /// macOS 14 has no `defaultLaunchBehavior`: SwiftUI may open its windows at launch. Permissions never stays
+    /// open, Settings only while Setup is needed.
+    private static func closeLaunchWindows() {
+        for window in NSApp.windows {
+            let id = window.identifier?.rawValue ?? ""
+            if id.hasPrefix(WindowID.permissions) || (id.hasPrefix(WindowID.settings) && !SettingsView.needsSetup) {
+                window.close()
+            }
+        }
     }
 }

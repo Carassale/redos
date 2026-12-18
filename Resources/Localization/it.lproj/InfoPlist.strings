@@ -2,3 +2,4 @@
 "NSAppleEventsUsageDescription" = "RedOS controlla le app che gli chiedi di usare, come la modalità scura in System Events e le bozze in Mail.";
 "NSCalendarsFullAccessUsageDescription" = "RedOS legge gli eventi del calendario quando chiedi i tuoi impegni.";
 "NSRemindersFullAccessUsageDescription" = "RedOS aggiunge i promemoria che gli chiedi.";
+"NSSpeechRecognitionUsageDescription" = "Prima di macOS 26 RedOS trasforma la tua voce in testo con il Riconoscimento vocale sul dispositivo; l'audio non lascia mai questo Mac.";

@@ -9,7 +9,7 @@ controlla il Mac (mouse, tastiera, app, terminale, CLI).
 | Tema | Scelta |
 |---|---|
 | Nome / wake word | **RedOS** / "Hey RedOS" (nota: esiste una distro Linux "RED OS", valutare prima di distribuire) |
-| Piattaforma | macOS 26+, Apple Silicon, app nativa Swift 6 / SwiftUI, non sandboxed |
+| Piattaforma | macOS 14+, Apple Silicon, app nativa Swift 6 / SwiftUI, non sandboxed |
 | Build | SwiftPM + `Makefile` (Xcode non richiesto) |
 | Firma | Certificato self-signed stabile (`make cert`). Niente Developer ID / notarizzazione per ora |
 | Lingue | UI e comandi multilingua configurabili: `en` (base) + `it`, estendibili aggiungendo `*.lproj` e locale STT |

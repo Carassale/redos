@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "RedOS",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v14)],
     products: [
         .executable(name: "RedOS", targets: ["RedOS"])
     ],
@@ -24,7 +24,8 @@ let package = Package(
         ),
         .executableTarget(name: "RedOSEval", dependencies: ["RedOSCore", "RedOSActions"]),
         .testTarget(
-            name: "RedOSCoreTests", dependencies: ["RedOSCore", "RedOSActions", "RedOSWakeWord"], exclude: ["Fixtures"]
+            name: "RedOSCoreTests", dependencies: ["RedOSCore", "RedOSActions", "RedOSVoice", "RedOSWakeWord"],
+            exclude: ["Fixtures"]
         ),
     ]
 )
