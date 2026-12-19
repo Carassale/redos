@@ -32,15 +32,44 @@ public enum CopilotCLI {
         return path.flatMap { FileManager.default.isExecutableFile(atPath: $0) ? URL(filePath: $0) : nil }
     }
 
-    /// Process is not Sendable; it is only touched to terminate it on timeout.
+    /// Process is not Sendable; it is only touched to terminate it on timeout. Its exit is awaited through
+    /// `terminationHandler`: `waitUntilExit()` would block a Swift concurrency thread, and once hung a whole run.
     private final class ProcessBox: @unchecked Sendable {
         let process = Process()
         private let lock = NSLock()
         private var expired = false
+        private var exited = false
+        private var waiter: CheckedContinuation<Void, Never>?
+
+        init() {
+            process.terminationHandler = { [weak self] _ in self?.markExited() }
+        }
 
         var timedOut: Bool {
             get { lock.withLock { expired } }
             set { lock.withLock { expired = newValue } }
+        }
+
+        var hasExited: Bool { lock.withLock { exited } }
+
+        private func markExited() {
+            let waiting = lock.withLock {
+                exited = true
+                defer { waiter = nil }
+                return waiter
+            }
+            waiting?.resume()
+        }
+
+        /// Returns once the process has exited, also when that happened before the call.
+        func exit() async {
+            await withCheckedContinuation { continuation in
+                let done = lock.withLock {
+                    if !exited { waiter = continuation }
+                    return exited
+                }
+                if done { continuation.resume() }
+            }
         }
     }
 
@@ -80,6 +109,10 @@ public enum CopilotCLI {
         let watchdog = DispatchWorkItem {
             box.timedOut = true
             box.process.terminate()
+            // A process that ignores SIGTERM is killed after 2 s, so the wait below always ends.
+            DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
+                if !box.hasExited { kill(box.process.processIdentifier, SIGKILL) }
+            }
         }
         let seconds = Double(timeout.components.seconds) + Double(timeout.components.attoseconds) / 1e18
         DispatchQueue.global().asyncAfter(deadline: .now() + seconds, execute: watchdog)
@@ -90,7 +123,7 @@ public enum CopilotCLI {
         async let output = Self.readToEnd(outputHandle)
         async let errors = Self.readToEnd(errorHandle)
         let (outputData, errorData) = await (output, errors)
-        process.waitUntilExit()
+        await box.exit()
 
         if box.timedOut {
             throw ProviderError.commandFailed(String(localized: "The command timed out."))

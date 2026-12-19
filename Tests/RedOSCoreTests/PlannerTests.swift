@@ -139,6 +139,36 @@ struct PlannerTests {
         }
     }
 
+    /// Once, waiting for the process hung the whole run: many timeouts and quick exits at once, within a limit.
+    @Test(.timeLimit(.minutes(1))) func cliWaitsForEveryProcessWithoutHanging() async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for index in 0..<40 {
+                group.addTask {
+                    if index.isMultiple(of: 2) {
+                        await #expect(throws: ProviderError.self) {
+                            try await CopilotCLI.run(URL(filePath: "/bin/sleep"), ["5"], timeout: .milliseconds(100))
+                        }
+                    } else {
+                        let output = try await CopilotCLI.run(URL(filePath: "/bin/echo"), ["ok"], timeout: .seconds(20))
+                        #expect(output == "ok")
+                    }
+                }
+            }
+            try await group.waitForAll()
+        }
+    }
+
+    /// A process that ignores SIGTERM is killed after the grace period instead of holding the request.
+    @Test(.timeLimit(.minutes(1))) func cliKillsAProcessThatIgnoresTerminate() async {
+        let start = ContinuousClock.now
+        await #expect(throws: ProviderError.self) {
+            try await CopilotCLI.run(
+                URL(filePath: "/bin/sh"), ["-c", "trap '' TERM; exec sleep 30"], timeout: .milliseconds(100)
+            )
+        }
+        #expect(ContinuousClock.now - start < .seconds(10))
+    }
+
     @Test func plannerParsesStepsAndDropsInventedNumbers() async throws {
         let chat = FixedChat(content: #"""
             {"steps": [{"action": "url.open", "arguments": {"url": "google.com"}},
