@@ -189,7 +189,7 @@
 /* Wake word */
 "Listen for “Hey Red”" = "Ascolta “Hey Red”";
 "Sensitivity" = "Sensibilità";
-"Say “Hey Red” and then the command: it is sent when you pause. The wake word is detected on this Mac; the microphone stays on." = "Di' “Hey Red” e poi il comando: parte quando fai una pausa. La wake word è riconosciuta su questo Mac; il microfono resta attivo.";
+"Say “Hey Red” and then the command: it is sent when you pause. The wake word is detected on this Mac with its built-in microphone, never through Bluetooth headphones, so they stay free for your other devices." = "Di’ “Hey Red” e poi il comando: parte quando fai una pausa. La parola viene riconosciuta su questo Mac con il suo microfono integrato, mai con le cuffie Bluetooth, così restano libere per gli altri tuoi dispositivi.";
 "The wake word model %@ is not valid." = "Il modello della wake word %@ non è valido.";
 "The wake word model was not found." = "Il modello della wake word non è stato trovato.";
 

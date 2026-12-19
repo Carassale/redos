@@ -251,7 +251,8 @@ struct GeneralSettingsView: View {
 
     private static let wakeWordFooter: LocalizedStringKey = """
         Say “Hey Red” and then the command: it is sent when you pause. \
-        The wake word is detected on this Mac; the microphone stays on.
+        The wake word is detected on this Mac with its built-in microphone, never through Bluetooth \
+        headphones, so they stay free for your other devices.
         """
 
     private var priorityFooter: LocalizedStringKey {
