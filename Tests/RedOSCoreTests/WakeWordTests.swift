@@ -22,7 +22,7 @@ enum SpeechVoice {
 
 /// The bundled "Hey Red" model against speech synthesized with `say` and the Samantha voice (the default
 /// voice differs between machines, e.g. CI runners).
-@Suite(.enabled(if: SpeechVoice.isAvailable && WakeWordDetector.isAvailable))
+@Suite(.enabled(if: SpeechVoice.isAvailable))
 struct WakeWordTests {
     private static let voice = SpeechVoice.name
     private static let models = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -40,7 +40,7 @@ struct WakeWordTests {
     /// Best score over the phrase with a second of silence around it, fed in 100 ms blocks like the microphone.
     private func score(_ phrase: String) async throws -> Float {
         let detector = try WakeWordDetector(
-            model: Self.models.appending(path: "hey_red.onnx"), featureModels: Self.models
+            model: Self.models.appending(path: "hey_red.mlpackage"), featureModels: Self.models
         )
         let silence = [Float](repeating: 0, count: 16000)
         let audio = silence + (try Self.speech(phrase)) + silence

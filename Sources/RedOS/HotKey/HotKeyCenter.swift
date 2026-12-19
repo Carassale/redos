@@ -41,19 +41,22 @@ final class HotKeyCenter {
         )
     }
 
+    /// False when another app already holds the combination.
+    @discardableResult
     func register(
         keyCode: Int, modifiers: Int,
         onPress: @escaping @MainActor () -> Void,
         onRelease: (@MainActor () -> Void)? = nil
-    ) {
+    ) -> Bool {
         let id = UInt32(handlers.count + 1)
         handlers[id] = Handlers(onPress: onPress, onRelease: onRelease)
         var ref: EventHotKeyRef?
-        RegisterEventHotKey(
+        let status = RegisterEventHotKey(
             UInt32(keyCode), UInt32(modifiers), EventHotKeyID(signature: Self.signature, id: id),
             GetApplicationEventTarget(), 0, &ref
         )
         if let ref { hotKeys.append(ref) }
+        return status == noErr && ref != nil
     }
 
     private func dispatch(id: UInt32, isPress: Bool) {

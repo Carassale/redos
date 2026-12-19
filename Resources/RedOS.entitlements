@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Hardened runtime (release builds only): the protected resources RedOS uses. Not sandboxed. -->
+<plist version="1.0">
+<dict>
+	<!-- Push-to-talk, the wake word, conversation and call notes. -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<!-- System Events (dark mode), Mail drafts and the apps the user asks RedOS to control. -->
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
+	<!-- Agenda and reminders (EventKit). -->
+	<key>com.apple.security.personal-information.calendars</key>
+	<true/>
+</dict>
+</plist>

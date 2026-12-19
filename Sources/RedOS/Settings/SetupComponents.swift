@@ -94,7 +94,7 @@ extension SystemTwoProvider {
         case .openAI: URL(string: "https://platform.openai.com/api-keys")
         case .anthropic: URL(string: "https://console.anthropic.com/settings/keys")
         case .gemini: URL(string: "https://aistudio.google.com/apikey")
-        case .ollama, .copilot: nil
+        case .ollama, .copilot, .demo: nil
         }
     }
 }

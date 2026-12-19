@@ -28,13 +28,15 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key>
-	<string>26.0</string>
+	<string>14.0</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>RedOS listens for the wake word and your voice commands.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Before macOS 26, RedOS turns your voice into text with on-device Speech Recognition; audio never leaves this Mac.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>RedOS controls apps you ask it to use, such as dark mode in System Events and drafts in Mail.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

@@ -47,6 +47,7 @@ extension CommandPanelController {
             model.state = .idle
             show()
             fail(error.localizedDescription)
+            if case .permissionMissing(let permission) = error { askForMissingPermission(permission) }
         }
     }
 

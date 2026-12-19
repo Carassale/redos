@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Carassale/redos/actions/workflows/ci.yml/badge.svg)](https://github.com/Carassale/redos/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Carassale/redos?include_prereleases)](https://github.com/Carassale/redos/releases)
-![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **An open source alternative to OpenAI Skydive: local, in Italian, for the Mac.**
@@ -51,7 +51,7 @@ changes something asks first, and a kill switch stops everything at once.
 ## Features
 
 - **Text and voice**: an island that grows out of the notch on **⌥ Space**, push-to-talk on **⌃⌥ Space**, wake word
-  **“Hey Red”**. Speech is recognized on the Mac (SpeechAnalyzer); answers can be read aloud.
+  **“Hey Red”**. Speech is recognized on the Mac (SpeechAnalyzer on macOS 26, on-device Speech Recognition on macOS 14–15); answers can be read aloud.
 - **Mac control**: open and quit apps, open websites, type text, click, scroll, press buttons and fill
   fields by name (Accessibility), read the screen, run shell commands (always confirmed).
 - **Fast and local first**: a deterministic fast path and a small local model (Ollama, *System One*)
@@ -84,7 +84,7 @@ Italian as a first language. Details for the other products are as of December 2
 | | RedOS | OpenAI Skydive | Freefall |
 |---|---|---|---|
 | Source | open, MIT | closed | open, MIT |
-| Platforms | macOS 26+ | macOS 26+ (Windows announced) | macOS 14+ on Apple silicon; Windows and Linux in preview |
+| Platforms | macOS 14+ | macOS 26+ (Windows announced) | macOS 14+ on Apple silicon; Windows and Linux in preview |
 | Models | local (Ollama, Jev on the Mac) or your choice of cloud provider | OpenAI only | any provider or local model |
 | Works fully offline | yes, with local models | no | yes, with local models |
 | Price | free; you pay any cloud model you choose | ChatGPT Pro (from $100/month) or a Business Premium seat | free; you pay any cloud model you choose |
@@ -104,7 +104,7 @@ Freefall was a reference for the line grammar and the agent modes.
 
 | | |
 |---|---|
-| macOS | 26 (Tahoe) or later, Apple Silicon |
+| macOS | 14 (Sonoma) or later, Apple Silicon. Voice uses SpeechAnalyzer on macOS 26 and on-device Speech Recognition before (turn on Dictation for your language in System Settings → Keyboard) |
 | Memory | 16 GB or more for the local models (developed on 24 GB) |
 | Disk | ~10 GB for the local models (optional with a cloud provider) |
 | Local models | [Ollama](https://ollama.com) (installed from the Setup checklist) |
@@ -112,12 +112,29 @@ Freefall was a reference for the line grammar and the agent modes.
 
 ## Installation
 
-### Download (recommended)
+### One line (recommended)
+
+```bash
+curl -fsSL https://carassale.github.io/redos/install.sh | bash
+```
+
+The [script](docs/install.sh) needs no `sudo`. It downloads the latest release and checks its SHA-256 against
+the release's `SHA256SUMS`, then checks the code signature and Apple's notarization. Only then does it put RedOS
+in `/Applications` (or `~/Applications`) and open it. If a check fails, it stops without installing anything.
+
+With [Homebrew](https://brew.sh):
+
+```bash
+brew install --cask carassale/redos/redos
+```
+
+### Download
 
 1. Download `RedOS-x.y.z.dmg` from the [latest release](https://github.com/Carassale/redos/releases).
 2. Open it and drag **RedOS** to **Applications**.
-3. The app is signed but not notarized: the first time, right click RedOS > **Open** (or System Settings >
-   Privacy & Security > **Open Anyway**). Later updates install without asking.
+3. Releases are signed with a Developer ID and notarized by Apple: RedOS opens with a double click. (Releases
+   made before notarization was set up need a right click > **Open** the first time.) Updates install without
+   asking.
 
 RedOS appears in the menu bar (hexagon icon) and opens **Settings > Setup** at first launch.
 
@@ -135,32 +152,45 @@ Requires Swift 6.2 (Command Line Tools or Xcode). See [Development](#development
 
 ## Setup
 
-**Settings > Setup** is a checklist that shows what is missing and the button that fixes it. It opens by
-itself at first launch and whenever a permission is missing.
+At first launch RedOS opens **Settings > Try It Now**: what works with no model, no API key and no permission.
+Instant answers (`15% di 240`, `(12 + 8) * 3`, `10 km in miglia`) work, and so do the commands RedOS knows by
+heart, which this page shows without running them (`apri Safari` → `app.open name=Safari`). There is also a
+**screen agent demo**: the agent reads a pretend window drawn by RedOS, plans in dry run and points at its
+elements with the companion cursor. It needs no Accessibility and no Screen Recording.
 
-1. **Permissions**
-   | Permission | Why |
-   |---|---|
-   | Accessibility | control mouse, keyboard and app interfaces; read windows |
-   | Microphone | push-to-talk and the wake word |
-   | Screen Recording | read the screen when an action needs visual context, screenshots for the assistant (if enabled), hear the call when taking notes (restart RedOS after granting) |
-   | Calendars, Reminders | asked the first time you use the agenda or a reminder |
-   | Automation | asked the first time RedOS controls Mail, System Events or Music |
-2. **Local models (Ollama)** — *Download Ollama* (or `brew install ollama`), *Start*, then *Download All
-   Models*: `gemma4:e4b-it-qat` (commands, ~6 GB) and `gemma4:e2b-it-qat` (parameters, ~4 GB), with progress.
-3. **Assistant** — pick the provider for questions, plans, screen questions and diagrams:
+**Settings > Setup** has the rest. Every step is optional and can be done later:
+
+1. **Assistant**: pick the provider for questions, plans, screen questions and diagrams. New installs start on
+   **Demo**, whose answers are written by hand and need no model and no network.
 
    | Provider | What you need | Notes |
    |---|---|---|
-   | Ollama | nothing | everything stays on the Mac; slower and less accurate on hard tasks |
+   | Demo | nothing | hand-written answers and agent lines, to try RedOS; no network |
+   | Ollama | Ollama and a model | everything stays on the Mac; slower and less accurate on hard tasks |
    | GitHub Copilot | Copilot subscription, `npm install -g @github/copilot`, run `copilot` once to sign in | persistent `copilot --acp` process, ~1–2 s per call; *Detect* finds the CLI |
    | OpenAI | [API key](https://platform.openai.com/api-keys) | key stored in the Keychain |
    | Anthropic Claude | [API key](https://console.anthropic.com/settings/keys) | key stored in the Keychain |
    | Google Gemini | [API key](https://aistudio.google.com/apikey) | key stored in the Keychain |
 
    **Test** sends a small planning request and shows the time and result.
-4. **Voice** — *Download* the speech model for your language (once, then offline) and optionally turn on
-   **Listen for “Hey Red”**. The wake word model is included.
+2. **Voice**: *Download* the speech model for your language (once, then offline) and optionally turn on
+   **Listen for “Hey Red”**. The wake word model is included. Before macOS 26, turn on Dictation for your
+   language in System Settings → Keyboard.
+3. **Local models (Ollama, optional)**: *Download Ollama* (or `brew install ollama`), *Start*, then
+   *Download All Models*: `gemma4:e4b-it-qat` (commands, ~6 GB) and `gemma4:e2b-it-qat` (parameters, ~4 GB).
+   Without them, free-form commands go to the assistant.
+
+**Permissions** are asked the first time a request needs them, with the reason. You can also grant them
+ahead of time at the bottom of Setup:
+
+| Permission | Why |
+|---|---|
+| Accessibility | press buttons, fill fields and read the apps you ask RedOS to work in |
+| Microphone | push-to-talk, the wake word and call notes |
+| Speech Recognition | before macOS 26 only: on-device speech to text |
+| Screen Recording | look at the window during a screen task, screenshots for the assistant (if enabled), hear the call when taking notes (restart RedOS after granting) |
+| Calendars, Reminders | asked the first time you use the agenda or a reminder |
+| Automation | asked the first time RedOS controls Mail, System Events or Music |
 
 Everything can be changed later in the other Settings panes.
 
@@ -518,6 +548,7 @@ All in `~/Library/Application Support/RedOS/`:
 | `usage.json` | cloud requests and tokens per day |
 | `mcp.json` | MCP servers used by RedOS |
 | `Diagrams/` | generated diagrams |
+| `readiness.json` | what RedOS has and what it is missing (permissions, assistant, whether the key is there but never the key, speech and local models, shortcuts), rewritten at launch and on every request; `issues` is empty when nothing is missing |
 
 Preferences are in the `dev.redos.RedOS` defaults domain; secrets in the Keychain (service `dev.redos.RedOS`).
 
@@ -527,6 +558,9 @@ To report a problem or ask for a feature: **Report…** next to an error in the 
 Problem…** / **Send a Request to the Developer…**, or say “segnala un problema” / “richiesta allo
 sviluppatore: …” (“report a bug”, “feature request: …”). RedOS opens a pre-filled GitHub issue with the
 command, the error, the version and the models (never API keys): review it and send it from the browser.
+
+First run **`make doctor`** from the source folder (or `scripts/doctor.sh`). It reads `readiness.json` and
+says in plain words what is missing and which System Settings page to open. It changes nothing.
 
 | Problem | Fix |
 |---|---|
@@ -549,7 +583,7 @@ Sources/
   RedOSCore/      engine, policy, System One/Two, research, diagrams, routines, MCP (no UI)
   RedOSActions/   Mac actions: apps, input, Accessibility screen reading, shell
   RedOSVoice/     speech recognition and synthesis
-  RedOSWakeWord/  openWakeWord on ONNX Runtime (built with REDOS_ONNXRUNTIME=1; otherwise the wake word is off)
+  RedOSWakeWord/  openWakeWord on Core ML (models converted by scripts/convert-wakeword.py)
   RedOS/          menu bar app: notch island (panel, agent steps, notes), settings, setup, updates
   RedOSEval/      evaluation tool for routing accuracy and latency
 Tests/            unit and live tests (Swift Testing)
@@ -562,6 +596,7 @@ eval/             evaluation datasets
 | `make run` | build, bundle, sign and launch `build/RedOS.app` |
 | `make app` / `make install` | build the bundle / copy it to /Applications |
 | `make test` | unit tests |
+| `make doctor` | what RedOS is missing, from `readiness.json` |
 | `make lint` / `make format` | SwiftLint / swift-format |
 | `make models` | pull the default Ollama models |
 | `make ollama-tune` | 2 cache slots per model in Ollama (faster) |
@@ -572,7 +607,7 @@ eval/             evaluation datasets
 | `swift run -c release RedOSEval --agent-models --model M` | JSON agent vs line agent on `eval/agent.jsonl` (Ollama, or `--openai-url URL`) |
 | `swift run -c release RedOSEval --bench` | the streaming pipeline's own costs, no model needed (see [BENCHMARKS.md](BENCHMARKS.md)) |
 | `make cert` | create the stable self-signed signing identity |
-| `make release` / `make publish` | release archives and GitHub release (see below) |
+| `make release` / `make publish` | notarized release archives and GitHub release ([docs/RELEASE.md](docs/RELEASE.md)) |
 
 The version is read from `VERSION`; the build number is the git commit count. CI (lint, tests, app bundle)
 runs on every push and pull request.
@@ -581,19 +616,19 @@ runs on every push and pull request.
 
 RedOS updates itself with [Sparkle](https://sparkle-project.org) from [`appcast.xml`](appcast.xml)
 (menu bar > Check for Updates…, Settings > General > Updates; the beta channel is opt-in). Archives are
-signed with an EdDSA key and the app with the same certificate on every release, so macOS permissions
-survive updates.
+signed with an EdDSA key, and the app with the same Developer ID certificate on every release (hardened runtime,
+notarized and stapled), so macOS permissions survive updates.
 
-Maintainers release from GitHub Actions:
+Maintainers release from GitHub Actions (setup and secrets: [docs/RELEASE.md](docs/RELEASE.md)):
 
 ```sh
-# once: export the "RedOS Development" identity as RedOS.p12, then
-scripts/setup-release-secrets.sh ~/Desktop/RedOS.p12
+# once: Developer ID certificate exported as .p12, App Store Connect API key, then
+scripts/setup-release-secrets.sh DeveloperID.p12 AuthKey_KEYID.p8 ISSUER_ID
 # for each release: bump VERSION, commit, push, then
 gh workflow run release.yml -f channel=beta     # or channel=stable
 ```
 
-or locally with `make release` (zip + dmg + appcast item, `CHANNEL=beta` for betas) and `make publish`.
+or locally with `make release` (notarized zip + dmg + appcast item, `CHANNEL=beta` for betas) and `make publish`.
 
 ## Roadmap
 
@@ -628,8 +663,8 @@ Third-party components:
 
 - [Mermaid](https://github.com/mermaid-js/mermaid) 11.17.2 — MIT, bundled in `Resources/Mermaid` with its
   [license](Resources/Mermaid/LICENSE).
-- [openWakeWord](https://github.com/dscripka/openWakeWord) feature models — Apache 2.0, in `Resources/WakeWord`.
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime) — MIT, only in builds with `REDOS_ONNXRUNTIME=1` (the wake word).
+- [openWakeWord](https://github.com/dscripka/openWakeWord) feature models — Apache 2.0, ONNX originals in
+  `Resources/WakeWordONNX`, converted to Core ML in `Resources/WakeWord` by `scripts/convert-wakeword.py`.
 - [Sparkle](https://sparkle-project.org) — MIT.
 - Local models run through [Ollama](https://ollama.com); Gemma models are subject to the
   [Gemma terms of use](https://ai.google.dev/gemma/terms).

@@ -6,6 +6,8 @@ public enum SystemTwoProvider: String, CaseIterable, Identifiable, Sendable {
     case openAI = "openai"
     case anthropic
     case gemini
+    /// Answers written by hand, no network: for trying RedOS before choosing a real assistant.
+    case demo
 
     public var id: String { rawValue }
 
@@ -16,13 +18,14 @@ public enum SystemTwoProvider: String, CaseIterable, Identifiable, Sendable {
         case .openAI: "OpenAI"
         case .anthropic: "Anthropic Claude"
         case .gemini: "Google Gemini"
+        case .demo: String(localized: "Demo (no model, no network)")
         }
     }
 
     public var needsAPIKey: Bool {
         switch self {
         case .openAI, .anthropic, .gemini: true
-        case .ollama, .copilot: false
+        case .ollama, .copilot, .demo: false
         }
     }
 
@@ -34,6 +37,7 @@ public enum SystemTwoProvider: String, CaseIterable, Identifiable, Sendable {
         case .openAI: "gpt-5.4-mini"
         case .anthropic: "claude-haiku-4-5"
         case .gemini: "gemini-3.8-flash"
+        case .demo: DemoClient.model
         }
     }
 }
@@ -62,6 +66,8 @@ public struct SystemTwoConfiguration: Sendable, Equatable {
         }
         let key = apiKey ?? ""
         switch provider {
+        case .demo:
+            return DemoClient()
         case .ollama:
             return OllamaClient(model: model)
         case .copilot:
