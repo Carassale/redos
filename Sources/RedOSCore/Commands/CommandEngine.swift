@@ -151,15 +151,19 @@ public struct CommandEngine: Sendable {
                 return await resolveKind(of: input, decision, confidence: confidence)
             }
         } catch {
-            // Ollama not installed or not running, Jev unreachable: the assistant takes the request instead.
-            if (assistant ?? planner) != nil, !Task.isCancelled {
-                Timing.note("fast decisions unavailable (\(type(of: error))), asking the assistant")
-                return await escalate(input, to: assistant ?? planner, guess: nil, confidence: 0)
-            }
-            let actionError = ActionError.failed(error.localizedDescription)
-            await record(input, nil, .failed, route: .systemOne, error: actionError)
-            return .unavailable(error.localizedDescription)
+            return await fastDecisionsFailed(input, error)
         }
+    }
+
+    /// Ollama not installed or not running, Jev unreachable: the assistant takes the request instead.
+    private func fastDecisionsFailed(_ input: String, _ error: any Error) async -> Resolution {
+        if (assistant ?? planner) != nil, !Task.isCancelled {
+            Timing.note("fast decisions unavailable (\(type(of: error))), asking the assistant")
+            return await escalate(input, to: assistant ?? planner, guess: nil, confidence: 0)
+        }
+        let actionError = ActionError.failed(error.localizedDescription)
+        await record(input, nil, .failed, route: .systemOne, error: actionError)
+        return .unavailable(error.localizedDescription)
     }
 
     /// External tools return raw data: as a plan their output is explained, like System Two's.
