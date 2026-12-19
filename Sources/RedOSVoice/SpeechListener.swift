@@ -86,6 +86,8 @@ public final class SpeechListener {
             let normalized = min(max((20 * log10(max(rms, 1e-6)) + 50) / 40, 0), 1)
             Task { @MainActor in self?.onLevel?(normalized) }
         }
+        // A tap left from an engine that stopped on its own would make installTap raise an exception.
+        inputNode.removeTap(onBus: 0)
         inputNode.installTap(
             onBus: 0, bufferSize: 4096, format: microphoneFormat, block: Self.tap(sink: sink, level: level)
         )
@@ -110,10 +112,9 @@ public final class SpeechListener {
     private func stopAudio() {
         onLevel?(0)
         let inputNode = engine.inputNode
-        if engine.isRunning {
-            inputNode.removeTap(onBus: 0)
-            engine.stop()
-        }
+        // Also when the engine already stopped on its own (another app took the microphone).
+        inputNode.removeTap(onBus: 0)
+        if engine.isRunning { engine.stop() }
         // The voice-processing unit keeps every app's audio in voice-chat mode until its engine is released.
         guard inputNode.isVoiceProcessingEnabled else { return }
         try? inputNode.setVoiceProcessingEnabled(false)

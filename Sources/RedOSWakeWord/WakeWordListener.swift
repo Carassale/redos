@@ -9,7 +9,12 @@ public final class WakeWordListener {
     public var threshold: Float
 
     private let detector: WakeWordDetector
-    private let engine = AVAudioEngine()
+    /// A new engine every start: another app or RedOS's own dictation can change the microphone (voice
+    /// processing, another device), which stops this engine on its own and leaves its tap and format stale.
+    private var engine: AVAudioEngine?
+    private var configurationObserver: (any NSObjectProtocol)?
+    /// Whether the wake word should be listened for, also while the engine is stopped by a microphone change.
+    private var wanted = false
     private var processing: Task<Void, Never>?
     private var feed: AsyncStream<[Float]>.Continuation?
     private var lastDetection = ContinuousClock.now - .seconds(10)
@@ -19,10 +24,14 @@ public final class WakeWordListener {
         self.threshold = threshold
     }
 
-    public var isRunning: Bool { engine.isRunning }
+    public var isRunning: Bool { engine?.isRunning ?? false }
 
     public func start() throws {
-        guard !engine.isRunning else { return }
+        guard !isRunning else { return }
+        tearDown()
+        wanted = true
+        let engine = AVAudioEngine()
+        self.engine = engine
         let input = engine.inputNode
         let microphoneFormat = input.outputFormat(forBus: 0)
         guard microphoneFormat.channelCount > 0,
@@ -30,7 +39,10 @@ public final class WakeWordListener {
                   commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false
               ),
               let converter = AVAudioConverter(from: microphoneFormat, to: format)
-        else { throw VoiceError.microphoneUnavailable }
+        else {
+            tearDown()
+            throw VoiceError.microphoneUnavailable
+        }
         // A slow model must not queue up old audio: keep at most ~2 s.
         let (stream, feed) = AsyncStream<[Float]>.makeStream(bufferingPolicy: .bufferingNewest(20))
         self.feed = feed
@@ -42,9 +54,13 @@ public final class WakeWordListener {
         do {
             try engine.start()
         } catch {
-            input.removeTap(onBus: 0)
-            feed.finish()
+            tearDown()
             throw error
+        }
+        configurationObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.microphoneChanged() }
         }
         processing = Task { [detector, weak self] in
             await detector.reset()
@@ -56,13 +72,37 @@ public final class WakeWordListener {
     }
 
     public func stop() {
-        guard engine.isRunning else { return }
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
+        wanted = false
+        tearDown()
+    }
+
+    /// Removes the tap even when the engine already stopped on its own: a tap left behind makes the next
+    /// `installTap` raise an exception that ends the app.
+    private func tearDown() {
+        if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
+        configurationObserver = nil
+        if let engine {
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+        }
+        engine = nil
         feed?.finish()
         feed = nil
         processing?.cancel()
         processing = nil
+    }
+
+    /// The microphone changed under the engine (dictation, headphones, another app): start again with its
+    /// new format, unless the wake word was turned off meanwhile.
+    private func microphoneChanged() {
+        guard wanted else { return }
+        tearDown()
+        wanted = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard let self, wanted, !isRunning else { return }
+            try? start()
+        }
     }
 
     private func detected() async {
