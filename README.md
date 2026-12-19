@@ -188,8 +188,10 @@ elements with the companion cursor. It needs no Accessibility and no Screen Reco
 
    **Test** sends a small planning request and shows the time and result.
 2. **Voice**: *Download* the speech model for your language (once, then offline) and optionally turn on
-   **Listen for “Hey Red”**. The wake word model is included. Before macOS 26, turn on Dictation for your
-   language in System Settings → Keyboard.
+   **Listen for “Hey Red”**. The wake word model is included. It listens through the Mac's built-in (or a
+   wired) microphone, never through Bluetooth headphones: an always-open headset microphone keeps them in
+   their call profile, and multipoint headphones would stay with the Mac. With only a headset it waits.
+   Before macOS 26, turn on Dictation for your language in System Settings → Keyboard.
 3. **Local models (Ollama, optional)**: *Download Ollama* (or `brew install ollama`), *Start*, then
    *Download All Models*: `gemma4:e4b-it-qat` (commands, ~6 GB) and `gemma4:e2b-it-qat` (parameters, ~4 GB).
    Without them, free-form commands go to the assistant.

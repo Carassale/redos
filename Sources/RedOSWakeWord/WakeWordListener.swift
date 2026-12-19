@@ -15,6 +15,10 @@ public final class WakeWordListener {
     private var configurationObserver: (any NSObjectProtocol)?
     /// Whether the wake word should be listened for, also while the engine is stopped by a microphone change.
     private var wanted = false
+    private var microphones: Microphones.Watch?
+    /// True while the only microphones are wireless (Bluetooth headphones, an iPhone): listening waits for
+    /// another one, so the headphones stay free for the user's other devices.
+    public private(set) var isWaitingForMicrophone = false
     private var processing: Task<Void, Never>?
     private var feed: AsyncStream<[Float]>.Continuation?
     private var lastDetection = ContinuousClock.now - .seconds(10)
@@ -30,8 +34,21 @@ public final class WakeWordListener {
         guard !isRunning else { return }
         tearDown()
         wanted = true
+        watchMicrophones()
+        // Never a Bluetooth microphone: always open, it would keep the headphones in their call profile.
+        guard let microphone = Microphones.forAlwaysOn(Microphones.current()) else {
+            isWaitingForMicrophone = true
+            return
+        }
+        isWaitingForMicrophone = false
         let engine = AVAudioEngine()
         self.engine = engine
+        do {
+            try Microphones.use(microphone, on: engine)
+        } catch {
+            tearDown()
+            throw error
+        }
         let input = engine.inputNode
         let microphoneFormat = input.outputFormat(forBus: 0)
         guard microphoneFormat.channelCount > 0,
@@ -73,7 +90,17 @@ public final class WakeWordListener {
 
     public func stop() {
         wanted = false
+        isWaitingForMicrophone = false
+        microphones?.stop()
+        microphones = nil
         tearDown()
+    }
+
+    private func watchMicrophones() {
+        guard microphones == nil else { return }
+        microphones = Microphones.watch { [weak self] in
+            MainActor.assumeIsolated { self?.microphoneChanged() }
+        }
     }
 
     /// Removes the tap even when the engine already stopped on its own: a tap left behind makes the next
