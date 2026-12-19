@@ -485,9 +485,10 @@ with many tools make the assistant's prompt longer: enable only the ones you nee
 
 | Pane | What is there |
 |---|---|
-| Setup | the first-run checklist (permissions, Ollama, assistant, voice) |
+| Try It Now | what works with no model, no key and no permission; the screen agent demo |
+| Setup | the optional steps: assistant, voice, local models, permissions ahead of time |
 | General | **Priority** (Accuracy / Speed), voice language, spoken answers, keep listening after answering, wake word and sensitivity, updates |
-| Models | assistant provider, API key or Copilot CLI, model (loaded from the provider), Test; **fast decisions** (on this Mac, [Codiv](https://codiv.ai) OpenJev, or a custom Jev server); Ollama status, model for commands and for parameters, downloads; minimum probability to act |
+| Models | the **assistant**: provider, API key or Copilot CLI, model (loaded from the provider), Test. Folded under **Fast decisions (optional)**: who decides (Ollama on this Mac, [Codiv](https://codiv.ai) OpenJev, or a custom Jev server), Ollama status, models for commands and for parameters, downloads, minimum probability to act |
 | Privacy & Cloud | offline only, daily cloud request limit and usage, screen agent mode, audit log |
 | Integrations | MCP server and MCP servers used by RedOS |
 | Routines | run, remove triggers, delete |
@@ -495,7 +496,22 @@ with many tools make the assistant's prompt longer: enable only the ones you nee
 | Notes | minutes of calls: open, copy with the transcript, delete |
 
 Changes apply automatically. **Priority: Accuracy** (default) sends unsure commands, plans and the screen
-agent to the assistant; **Speed** keeps plans and the agent on the local model and makes diagrams think less.
+agent to the assistant; **Speed** keeps plans and the agent on the local model (on the assistant when there is
+no Ollama) and makes diagrams think less.
+
+### Which model does what
+
+| What | Who does it | Needed? |
+|---|---|---|
+| Commands RedOS knows by heart, calculations, conversions | no model | always on |
+| Deciding in about a second whether a free-form command can run right away | **Fast decisions**: *Commands* on Ollama (~6 GB) or Jev in the cloud | optional |
+| Reading names, numbers and text from that command | *Parameters* on Ollama (~4 GB) | with fast decisions |
+| Questions, plans, screen tasks, research, diagrams, call notes | the **assistant**: Demo, Ollama, Copilot, OpenAI, Anthropic or Gemini | the one choice |
+| Speech to text | Apple's on-device model | downloaded once |
+| “Hey Red” | three small Core ML models inside the app | included |
+
+Without fast decisions every free-form request goes to the assistant, a second or two slower. With **Offline
+only**, or past the **daily cloud limit**, the assistant's work falls back to the local *Commands* model.
 
 ## How it works
 
@@ -503,7 +519,8 @@ agent to the assistant; **Speed** keeps plans and the agent on the local model a
 flowchart LR
   IN[Text · Voice · Hey Red · MCP] --> X[Instant answers<br/>calculator, conversions, routines, memory]
   X -->|no match| FP[Fast path<br/>grammar]
-  FP -->|no match| S1[System One<br/>local model on Ollama]
+  FP -->|no match| S1[System One, optional<br/>Ollama or Jev]
+  FP -->|no match, no System One| S2
   S1 -->|sure| POL[Policy<br/>risk + confidence]
   S1 -->|unsure, multi-step, question| S2[System Two<br/>chosen provider]
   S2 --> PLAN[Plan] --> POL
@@ -524,7 +541,8 @@ flowchart LR
   Jev model recognizes at the same time the **kind** of every request (action, steps, screen task, screen
   question, knowledge, current info, diagram: 43/43 in `eval/intents.jsonl`), so screen questions, research,
   diagrams and the screen agent start without a planning call. Without network the local model works alone.
-  Below the minimum probability the request goes to System Two.
+  Below the minimum probability the request goes to System Two. Without System One (no Ollama, no Jev), or
+  when it does not answer, the request goes straight to System Two.
 - **System Two**: the chosen provider plans multi-step tasks, answers questions, decides whether to read
   the screen, research the web, draw a diagram or use the screen agent.
 - **Policy**: every action has a risk level; dangerous actions, plans and uncertain commands are confirmed.
