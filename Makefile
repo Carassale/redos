@@ -62,7 +62,9 @@ app: build
 # Releases (HARDENED=1, Developer ID) add the hardened runtime, a secure timestamp and the app's entitlements.
 sign:
 	@ID="$(SIGN_ID)"; \
-	if ! security find-identity -p codesigning | grep -q "$(SIGN_ID)"; then \
+	if [ "$$ID" = "-" ]; then \
+		if [ "$(HARDENED)" = 1 ]; then echo "error: releases cannot be signed ad-hoc"; exit 1; fi; \
+	elif ! security find-identity -p codesigning | grep -qF -- "$(SIGN_ID)"; then \
 		if [ "$(HARDENED)" = 1 ]; then echo "error: identity '$(SIGN_ID)' not found"; exit 1; fi; \
 		echo "warning: identity '$(SIGN_ID)' not found, using ad-hoc signature (run 'make cert')"; ID=-; \
 	fi; \

@@ -118,27 +118,33 @@ Freefall was a reference for the line grammar and the agent modes.
 curl -fsSL https://carassale.github.io/redos/install.sh | bash
 ```
 
-The [script](docs/install.sh) needs no `sudo`. It downloads the latest release and checks its SHA-256 against
-the release's `SHA256SUMS`, then checks the code signature and Apple's notarization. Only then does it put RedOS
-in `/Applications` (or `~/Applications`) and open it. If a check fails, it stops without installing anything.
+The [script](docs/install.sh) builds RedOS from source on your Mac, without `sudo`:
 
-With [Homebrew](https://brew.sh):
+1. It checks the tools: Command Line Tools with Swift 6.2 and the macOS 26 SDK (run `xcode-select --install`
+   if they are missing). Apple ships these from macOS 15.6, so building needs macOS 15.6 or later.
+2. It downloads the source of the latest release from GitHub (`git clone` of its tag) and builds it, in a few
+   minutes.
+3. It checks the build: the code signature, and that the app starts.
+4. It puts RedOS in `/Applications` (or `~/Applications`), replacing the old copy only once the new one is in
+   place, and opens it.
+
+If a step fails, it stops without installing anything. An app built on the Mac it runs on carries no quarantine
+attribute, so it opens with a double click although it is not notarized. **To update**, run the same command
+again.
+
+By default the build is signed ad-hoc, and macOS asks for RedOS's permissions again after each update. To keep
+them, create a local signing certificate once (macOS asks your login password to trust it):
 
 ```bash
-brew install --cask carassale/redos/redos
+curl -fsSL https://carassale.github.io/redos/install.sh | REDOS_CREATE_CERT=1 bash
 ```
 
-### Download
+Other options: `REDOS_REF=main` builds a branch or tag instead of the latest release. `REDOS_INSTALL_FROM=release`
+installs a notarized release instead, once releases are signed with a Developer ID
+([docs/RELEASE.md](docs/RELEASE.md)); it checks the SHA-256 against `SHA256SUMS`, the signature and the
+notarization. The Homebrew cask (`brew install --cask carassale/redos/redos`) also needs notarized releases.
 
-1. Download `RedOS-x.y.z.dmg` from the [latest release](https://github.com/Carassale/redos/releases).
-2. Open it and drag **RedOS** to **Applications**.
-3. Releases are signed with a Developer ID and notarized by Apple: RedOS opens with a double click. (Releases
-   made before notarization was set up need a right click > **Open** the first time.) Updates install without
-   asking.
-
-RedOS appears in the menu bar (hexagon icon) and opens **Settings > Setup** at first launch.
-
-### Build from source
+### Build from source by hand
 
 ```sh
 git clone https://github.com/Carassale/redos.git && cd redos
@@ -148,7 +154,15 @@ make run                   # build, bundle, sign and launch build/RedOS.app
 make install               # optional: copy to /Applications
 ```
 
-Requires Swift 6.2 (Command Line Tools or Xcode). See [Development](#development) for all targets.
+Requires Swift 6.2 and the macOS 26 SDK (Command Line Tools 26 or Xcode 26). See [Development](#development)
+for all targets.
+
+### macOS 14
+
+RedOS runs on macOS 14, but the macOS 26 SDK it is built with does not install there. On macOS 14, build on a
+Mac with macOS 15.6 or later and copy `RedOS.app` across, or wait for notarized releases.
+
+RedOS appears in the menu bar (hexagon icon) and opens **Settings > Try It Now** at first launch.
 
 ## Setup
 
@@ -630,17 +644,19 @@ runs on every push and pull request.
 
 ## Releases and updates
 
-RedOS updates itself with [Sparkle](https://sparkle-project.org) from [`appcast.xml`](appcast.xml)
-(menu bar > Check for Updates…, Settings > General > Updates; the beta channel is opt-in). Archives are
-signed with an EdDSA key, and the app with the same Developer ID certificate on every release (hardened runtime,
-notarized and stapled), so macOS permissions survive updates.
+Releases come in two kinds, chosen by the release workflow from the repository's secrets:
 
-Maintainers release from GitHub Actions (setup and secrets: [docs/RELEASE.md](docs/RELEASE.md)):
+- **Source releases** (no Developer ID yet): the tag and its notes, published after checking that the app builds
+  and starts. They have no binaries; you update by running the install command again, which builds the new tag.
+  Sparkle offers nothing for them (the appcast is unchanged).
+- **Notarized releases** (with a Developer ID, [docs/RELEASE.md](docs/RELEASE.md)): zip and dmg signed with the
+  same certificate every time (hardened runtime, notarized and stapled), `SHA256SUMS`, and an appcast item.
+  RedOS then updates itself with [Sparkle](https://sparkle-project.org) (menu bar > Check for Updates…,
+  Settings > General > Updates; the beta channel is opt-in), and macOS permissions survive updates.
+
+To release, bump `VERSION`, commit, push, then:
 
 ```sh
-# once: Developer ID certificate exported as .p12, App Store Connect API key, then
-scripts/setup-release-secrets.sh DeveloperID.p12 AuthKey_KEYID.p8 ISSUER_ID
-# for each release: bump VERSION, commit, push, then
 gh workflow run release.yml -f channel=beta     # or channel=stable
 ```
 
