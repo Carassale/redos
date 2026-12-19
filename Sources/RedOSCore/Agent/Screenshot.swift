@@ -8,12 +8,15 @@ public struct Screenshot: Sendable, Equatable {
     public let width: Int
     public let height: Int
     public let frame: CGRect
+    /// When the frame was captured: a streamed frame can be older than the request for it.
+    public let capturedAt: Date
 
-    public init(jpeg: Data, width: Int, height: Int, frame: CGRect) {
+    public init(jpeg: Data, width: Int, height: Int, frame: CGRect, capturedAt: Date = .now) {
         self.jpeg = jpeg
         self.width = width
         self.height = height
         self.frame = frame
+        self.capturedAt = capturedAt
     }
 
     /// Where a pixel of the image is on screen; nil outside the image.

@@ -29,16 +29,27 @@ extension CommandPanelController {
             model.state = .message(String(localized: "Downloading the speech model…"), isError: false)
         }
         openMicrophone(followUp: followUp)
-        guard handsFree || followUp else { return }
         if handsFree { NSSound(named: "Tink")?.play() }
+        // Push-to-talk ends when the keys are released, or earlier when a partial is already a whole request.
         endpoint.start(
             transcript: { [listener] in listener.transcript },
             isSpeaking: { [speaker] in speaker.isSpeaking },
+            endsOnPause: handsFree || followUp,
+            isComplete: { [weak self] text in await self?.startsEarly(on: text) ?? false },
             onPause: { [weak self] heard in
                 guard let self else { return }
                 if heard || !model.isFollowingUp { stopListening() } else { endFollowUp() }
             }
         )
+    }
+
+    /// Whether a partial transcript can start now: never over a pending yes/no, and only when the fast path or
+    /// System One is sure (`CommandEngine.isCompleteRequest`). What follows is heard as a correction.
+    private func startsEarly(on text: String) async -> Bool {
+        guard pendingConfirmation == nil, model.state == .listening || model.isFollowingUp,
+              !ClosingReply.matches(text)
+        else { return false }
+        return await engine.isCompleteRequest(text)
     }
 
     private var shownConfirmation: CommandPanelModel.State? {

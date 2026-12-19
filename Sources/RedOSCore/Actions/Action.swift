@@ -63,6 +63,10 @@ extension Action {
     public var requiredPermissions: [Permission] { [] }
 }
 
+/// An action only the screen agent uses (e.g. key combinations): kept out of the catalogs that route requests,
+/// so System One and the planner see the same actions as before.
+public protocol AgentOnlyAction: Action {}
+
 /// An action whose result is shown to the user (screen text, command output).
 public protocol ReportingAction: Action {
     @MainActor func report(_ arguments: ActionArguments) async throws -> String

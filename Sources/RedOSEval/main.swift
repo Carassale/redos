@@ -12,6 +12,9 @@ import RedOSCore
 //   [--system-two M]                evaluate the System Two planner with Ollama model M instead
 //   [--screen]                      print what the agent sees in the frontmost app (Accessibility needed)
 //   [--agent]                       with --jev-url: the screen agent's Jev steps on eval/agent.jsonl
+//   [--agent-models]                JSON agent vs line agent with --model (Ollama) or --openai-url URL
+//                                   (key from OPENAI_API_KEY) on eval/agent.jsonl
+//   [--bench]                       the streaming pipeline's own costs on this Mac, no model needed
 
 if CommandLine.arguments.contains("--screen") {
     try await Task.sleep(for: .seconds(Double(CommandLine.arguments.last ?? "") ?? 0))
@@ -128,6 +131,20 @@ func appMatches(_ label: String, expected: String) -> Bool {
 }
 
 let model = option("--model") ?? "gemma4:e4b-it-qat"
+if CommandLine.arguments.contains("--bench") {
+    benchmarkPipeline()
+    exit(0)
+}
+if CommandLine.arguments.contains("--agent-models") {
+    let client: any ChatCompleting = option("--openai-url").flatMap(URL.init(string:)).map {
+        OpenAICompatibleClient(
+            service: "eval", baseURL: $0, apiKey: ProcessInfo.processInfo.environment["OPENAI_API_KEY"] ?? "",
+            model: model
+        )
+    } ?? OllamaClient(model: model)
+    try await evaluateAgentModels(path: option("--dataset") ?? "eval/agent.jsonl", client: client, name: model)
+    exit(0)
+}
 let datasetPath = option("--dataset") ?? "eval/commands.jsonl"
 let chains = !CommandLine.arguments.contains("--no-chain")
 let ollama = OllamaClient(model: model)

@@ -96,11 +96,33 @@ struct CommandPanelView: View {
                 .foregroundStyle(.white)
                 .focused($isFocused)
                 .onSubmit(onSubmit)
+            if model.state == .idle {
+                agentModeMenu
+            }
             status
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // The card appears each time the island opens.
         .onAppear { isFocused = true }
+    }
+
+    /// The screen agent's mode, one click away.
+    private var agentModeMenu: some View {
+        Menu {
+            Picker("Screen agent", selection: $model.agentMode) {
+                ForEach(AgentMode.allCases) { mode in
+                    Label(mode.title, systemImage: mode.symbol).tag(mode)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label(model.agentMode.title, systemImage: model.agentMode.symbol)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help(model.agentMode.explanation)
     }
 
     @ViewBuilder

@@ -69,7 +69,7 @@ public struct JevIntentRouter: CommandRouting {
             "action": .choice(
                 instructions: "If the request is one single action on the Mac, which action is it?\n"
                     + "Examples (request -> action):\n" + Self.actionExamples,
-                options: registry.all.map { JevOption(label: $0.id, description: $0.summary) }
+                options: registry.routable.map { JevOption(label: $0.id, description: $0.summary) }
                     + [JevOption(label: Self.noneLabel, description: "No single action from the list fits.")]
             ),
         ]

@@ -1,6 +1,10 @@
 import Foundation
 import RedOSCore
 
+extension AgentMode {
+    static let defaultsKey = "agent.mode"
+}
+
 /// Who makes the fast decisions (System One): the local model, or a Jev-compatible service.
 enum DecisionProvider: String, CaseIterable, Identifiable {
     case local
@@ -32,6 +36,11 @@ struct AppSettings: Equatable {
     var prefersAccuracy: Bool
     /// The screen agent and screen questions may send an image of the frontmost window to System Two.
     var seesScreen: Bool
+    /// The screen agent writes one command per line and each runs as soon as it is written; off: the previous
+    /// agent, one JSON action per model reply.
+    var agentStreams: Bool
+    /// What the screen agent may do: guide, dry run, background (default) or drive.
+    var agentMode: AgentMode
     var persona: Persona
     /// The user's own persona description, for `Persona.custom`.
     var customPersona: String
@@ -69,6 +78,8 @@ struct AppSettings: Equatable {
         dailyCloudLimit = defaults.integer(forKey: "systemTwo.dailyLimit")
         prefersAccuracy = defaults.object(forKey: "routing.prefersAccuracy") as? Bool ?? true
         seesScreen = defaults.bool(forKey: "agent.screenshots")
+        agentStreams = defaults.object(forKey: "agent.streams") as? Bool ?? true
+        agentMode = defaults.string(forKey: AgentMode.defaultsKey).flatMap(AgentMode.init) ?? .standard
         persona = defaults.string(forKey: "behavior.persona").flatMap(Persona.init) ?? .neutral
         customPersona = defaults.string(forKey: "behavior.customPersona") ?? ""
         isProactive = defaults.object(forKey: "proactive.enabled") as? Bool ?? true
@@ -102,6 +113,8 @@ struct AppSettings: Equatable {
         defaults.set(dailyCloudLimit, forKey: "systemTwo.dailyLimit")
         defaults.set(prefersAccuracy, forKey: "routing.prefersAccuracy")
         defaults.set(seesScreen, forKey: "agent.screenshots")
+        defaults.set(agentStreams, forKey: "agent.streams")
+        defaults.set(agentMode.rawValue, forKey: AgentMode.defaultsKey)
         defaults.set(persona.rawValue, forKey: "behavior.persona")
         defaults.set(customPersona, forKey: "behavior.customPersona")
         defaults.set(isProactive, forKey: "proactive.enabled")

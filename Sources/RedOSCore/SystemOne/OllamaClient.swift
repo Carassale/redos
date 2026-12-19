@@ -48,7 +48,7 @@ public protocol ChatCompleting: Sendable {
 }
 
 /// Minimal client for Ollama's native `/api/chat`, with thinking disabled.
-public struct OllamaClient: ChatCompleting, ModelListing {
+public struct OllamaClient: ChatStreaming, ModelListing {
     public let baseURL: URL
     public let model: String
     public let keepAlive: String
@@ -90,6 +90,20 @@ public struct OllamaClient: ChatCompleting, ModelListing {
             return try await chat(messages, format: nil, maxTokens: maxTokens, topLogprobs: topLogprobs)
         }
         return try JSONDecoder().decode(ChatResponse.self, from: data)
+    }
+
+    public func streamChat(_ messages: [ChatMessage], maxTokens: Int?) -> AsyncThrowingStream<String, any Error> {
+        var body = OllamaChatRequest(
+            model: model, messages: messages, keepAlive: keepAlive,
+            options: .init(temperature: 0, numPredict: maxTokens, numCtx: nil),
+            format: nil, logprobs: nil, topLogprobs: nil
+        )
+        body.stream = true
+        var request = URLRequest(url: baseURL.appending(path: "api/chat"), timeoutInterval: 120)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONEncoder().encode(body)
+        return StreamedReply.stream(request, format: .ollama, service: "Ollama", session: session)
     }
 
     public func preload() async {
@@ -170,7 +184,7 @@ private struct OllamaChatRequest: Encodable {
 
     let model: String
     let messages: [ChatMessage]
-    let stream = false
+    var stream = false
     let think = false
     let keepAlive: String
     let options: Options

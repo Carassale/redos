@@ -1,7 +1,7 @@
 import Foundation
 
 /// Anthropic Messages API (Claude).
-public struct AnthropicClient: ChatCompleting, ModelListing {
+public struct AnthropicClient: ChatStreaming, ModelListing {
     public let model: String
     private let apiKey: String
     private let baseURL: URL
@@ -56,6 +56,24 @@ public struct AnthropicClient: ChatCompleting, ModelListing {
         let text = try JSONDecoder().decode(Reply.self, from: data).content.compactMap(\.text).joined()
         guard !text.isEmpty else { throw ProviderError.emptyResponse }
         return ChatResponse(message: .init(content: text), logprobs: nil)
+    }
+
+    public func streamChat(_ messages: [ChatMessage], maxTokens: Int?) -> AsyncThrowingStream<String, any Error> {
+        let body: JSONValue = .object([
+            "model": .string(model),
+            "max_tokens": .number(Double(maxTokens ?? 1024)),
+            "system": .string(messages.filter { $0.role == "system" }.map(\.content).joined(separator: "\n\n")),
+            "messages": .array(messages.filter { $0.role != "system" }.map(\.anthropicJSON)),
+            "stream": .bool(true),
+        ])
+        do {
+            let request = try HTTP.request(
+                baseURL.appending(path: "messages"), method: "POST", headers: headers, body: body
+            )
+            return StreamedReply.stream(request, format: .anthropic, service: "Anthropic", session: session)
+        } catch {
+            return AsyncThrowingStream { $0.finish(throwing: error) }
+        }
     }
 
     public func preload() async {}

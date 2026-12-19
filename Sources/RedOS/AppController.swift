@@ -66,6 +66,7 @@ final class AppController {
     /// Rebuilds the command engine, the wake word and the MCP server from the current settings.
     func reload(_ settings: AppSettings = AppSettings()) {
         self.settings = settings
+        commandPanel.model.agentMode = settings.agentMode
         rebuildEngine(settings)
         configureWakeWord(settings)
         configureMCPServer(settings)
@@ -134,7 +135,7 @@ final class AppController {
 
     /// With Jev, clicks and scrolls are Jev choices (fast); typing, apps and unsure steps stay with System Two.
     private func screenAgent(_ settings: AppSettings, thinker: any ChatCompleting) -> any Acting {
-        let model = ModelAgent(client: thinker)
+        let model: any Acting = settings.agentStreams ? LineAgent(client: thinker) : ModelAgent(client: thinker)
         guard !settings.offlineOnly, let jev = jevClient(settings) else { return model }
         return JevAgent(jev: jev, fallback: model)
     }

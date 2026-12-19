@@ -16,7 +16,16 @@ PLIST     := $(CONTENTS)/Info.plist
 DEV_DIR       := $(shell xcode-select -p)
 TOOLCHAIN_DIR := $(if $(findstring CommandLineTools,$(DEV_DIR)),$(DEV_DIR),$(DEV_DIR)/Toolchains/XcodeDefault.xctoolchain)
 TESTING_FW    := $(DEV_DIR)/Library/Developer/Frameworks
-TEST_FLAGS    := $(if $(findstring CommandLineTools,$(DEV_DIR)),-Xswiftc -F -Xswiftc $(TESTING_FW) -Xlinker -F -Xlinker $(TESTING_FW) -Xlinker -rpath -Xlinker $(TESTING_FW) -Xswiftc -Xfrontend -Xswiftc -disable-cross-import-overlays)
+TESTING_PLUGINS := $(DEV_DIR)/usr/lib/swift/host/plugins/testing
+TEST_FLAGS    := $(if $(findstring CommandLineTools,$(DEV_DIR)),-Xswiftc -F -Xswiftc $(TESTING_FW) -Xlinker -F -Xlinker $(TESTING_FW) -Xlinker -rpath -Xlinker $(TESTING_FW) -Xswiftc -Xfrontend -Xswiftc -disable-cross-import-overlays $(if $(wildcard $(TESTING_PLUGINS)),-Xswiftc -plugin-path -Xswiftc $(TESTING_PLUGINS)))
+# The Command Line Tools' macOS 27 SDK has no SwiftUI macro plugin (@State is a macro there): build against the
+# newest macOS 26 SDK, the deployment target, when one is installed. SDKROOT=... overrides it.
+ifneq ($(findstring CommandLineTools,$(DEV_DIR)),)
+CLT_SDK := $(lastword $(sort $(wildcard $(DEV_DIR)/SDKs/MacOSX26.*.sdk)))
+ifneq ($(CLT_SDK),)
+export SDKROOT ?= $(CLT_SDK)
+endif
+endif
 
 .PHONY: all build app sign run install release publish test test-live test-live-copilot eval eval-jev lint format clean cert models ollama-tune
 

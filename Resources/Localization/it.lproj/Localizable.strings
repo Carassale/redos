@@ -192,6 +192,7 @@
 "Say “Hey Red” and then the command: it is sent when you pause. The wake word is detected on this Mac; the microphone stays on." = "Di' “Hey Red” e poi il comando: parte quando fai una pausa. La wake word è riconosciuta su questo Mac; il microfono resta attivo.";
 "The wake word model %@ is not valid." = "Il modello della wake word %@ non è valido.";
 "The wake word model was not found." = "Il modello della wake word non è stato trovato.";
+"This build of RedOS has no ONNX Runtime: the wake word is off." = "Questa build di RedOS non ha ONNX Runtime: la wake word è disattivata.";
 
 /* Voice */
 "Voice" = "Voce";
@@ -271,7 +272,7 @@
 "Offline · %@" = "Offline · %@";
 "Offline only (use the local model)" = "Solo offline (usa il modello locale)";
 "Let the assistant see the screen" = "L'assistente può vedere lo schermo";
-"When Accessibility shows little (images, charts, some apps), screen tasks and questions also get an image of the frontmost window. Needs Screen Recording." = "Quando l'Accessibilità mostra poco (immagini, grafici, alcune app), i compiti e le domande sullo schermo ricevono anche un'immagine della finestra in primo piano. Serve Registrazione schermo.";
+"When Accessibility shows little (images, charts, some apps), screen tasks and questions also get an image of the frontmost window. Needs Screen Recording. During a screen task RedOS watches the screen continuously (only what changes, never its own windows) and stops after." = "Quando l'Accessibilità mostra poco (immagini, grafici, alcune app), i compiti e le domande sullo schermo ricevono anche un'immagine della finestra in primo piano. Serve Registrazione schermo. Durante un compito sullo schermo RedOS guarda lo schermo di continuo (solo ciò che cambia, mai le sue finestre) e smette alla fine.";
 "Daily cloud limit: none" = "Limite cloud giornaliero: nessuno";
 "Daily cloud limit: %lld requests" = "Limite cloud giornaliero: %lld richieste";
 "Cloud usage" = "Uso cloud";
@@ -386,3 +387,26 @@
 "Morning briefing" = "Briefing del mattino";
 "Proactivity" = "Proattività";
 "Meetings, low battery, call apps, a morning briefing. Jev decides: speak, notify or stay quiet." = "Riunioni, batteria scarica, app di call, briefing del mattino. Jev decide se parlare, notificare o tacere.";
+"Run screen steps as they are written" = "Esegui i passi sullo schermo mentre vengono scritti";
+"The screen agent writes one command per line and RedOS runs each one while the model is still writing the next. Off: the previous agent, one step per reply." = "L'agente scrive un comando per riga e RedOS esegue ognuno mentre il modello sta ancora scrivendo il successivo. Spento: l'agente precedente, un passo per risposta.";
+"Send? %@" = "Inviare? %@";
+"Delete? %@" = "Eliminare? %@";
+"Pay or buy? %@" = "Pagare o acquistare? %@";
+"Enter a password? %@" = "Inserire una password? %@";
+"Dry run: on this screen I would do nothing." = "Prova a vuoto: su questa schermata non farei nulla.";
+"Dry run, nothing was done. I would:" = "Prova a vuoto, non ho fatto nulla. Farei:";
+" (after asking you)" = " (dopo averti chiesto)";
+"This needs the mouse: switch the agent to Drive mode." = "Qui serve il mouse: passa l'agente alla modalità Pilota.";
+"Nothing to press there." = "Lì non c'è niente da premere.";
+"Guide" = "Guida";
+"Dry run" = "Prova a vuoto";
+"Background" = "In sottofondo";
+"Drive" = "Pilota";
+"Points at what to click and explains; never acts." = "Indica cosa cliccare e spiega; non agisce mai.";
+"Shows what it would do on the current screen; does nothing." = "Mostra cosa farebbe sulla schermata attuale; non fa nulla.";
+"Acts through Accessibility and the keyboard; your pointer stays where it is." = "Agisce tramite Accessibilità e tastiera; il tuo puntatore resta dov'è.";
+"Uses the mouse and keyboard like you would." = "Usa mouse e tastiera come faresti tu.";
+"Screen agent" = "Agente sullo schermo";
+"Sending, deleting, paying and passwords always ask first; ⌃⌥⎋ stops the agent at any time." = "Invio, eliminazione, pagamenti e password chiedono sempre prima; ⌃⌥⎋ ferma l'agente in qualsiasi momento.";
+"Cancel" = "Annulla";
+"Confirm" = "Conferma";

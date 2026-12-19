@@ -276,7 +276,25 @@ struct CloudSettingsView: View {
             } footer: {
                 Text("""
                     When Accessibility shows little (images, charts, some apps), screen tasks and questions also \
-                    get an image of the frontmost window. Needs Screen Recording.
+                    get an image of the frontmost window. Needs Screen Recording. During a screen task RedOS \
+                    watches the screen continuously (only what changes, never its own windows) and stops after.
+                    """)
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Section {
+                AgentModePicker(mode: $settings.agentMode)
+            } footer: {
+                Text(verbatim: settings.agentMode.explanation + " " + String(localized: """
+                    Sending, deleting, paying and passwords always ask first; ⌃⌥⎋ stops the agent at any time.
+                    """))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Run screen steps as they are written", isOn: $settings.agentStreams)
+            } footer: {
+                Text("""
+                    The screen agent writes one command per line and RedOS runs each one while the model is still \
+                    writing the next. Off: the previous agent, one step per reply.
                     """)
                     .font(.footnote).foregroundStyle(.secondary)
             }

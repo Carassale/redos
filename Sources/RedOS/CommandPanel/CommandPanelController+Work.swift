@@ -50,6 +50,27 @@ extension CommandPanelController {
         }
     }
 
+    /// The screen agent in the mode chosen in the panel or in Settings; Guide leaves its marks up a while.
+    func runAgent(_ task: String) async {
+        let mode = model.agentMode
+        let hooks = agentHooks()
+        await run(task) { [engine] in await engine.runAgent(task, mode: mode, hooks: hooks, onStep: $0) }
+        hud.companion.hide(after: mode == .guide ? .seconds(8) : .zero)
+    }
+
+    /// What the agent needs from the panel: a yes before sending, deleting, paying or typing a password (asked in
+    /// the HUD, answered with a click or a spoken "sì" / "no"), and the companion cursor on its targets.
+    func agentHooks() -> AgentHooks {
+        AgentHooks(
+            confirm: { [weak self] question in
+                guard let self else { return false }
+                if speaksAnswers { say(question) }
+                return await hud.ask(question)
+            },
+            show: { [weak self] target in await self?.hud.companion.show(target) }
+        )
+    }
+
     /// Plans that only ask external tools (MCP) do not drive the Mac: they stay in the panel like a question,
     /// with the same states (consulting the source, writing the answer).
     func runPlan(_ plan: ResolvedPlan) async {
@@ -174,6 +195,11 @@ extension CommandPanelController {
             let text = await listener.stop().trimmingCharacters(in: CharacterSet(charactersIn: " ."))
             guard isCorrecting else { return }
             guard !text.isEmpty else { return openCorrectionMicrophone() }
+            // The agent is waiting on a question in the HUD: "sì" / "no" answer it.
+            if hud.isAsking, let yes = ConfirmationReply.parse(text) {
+                hud.answer(yes)
+                return openCorrectionMicrophone()
+            }
             let correction = await engine.classifyCorrection(text, task: runningTask ?? "", done: progress)
             guard isCorrecting else { return }
             apply(correction, said: text)

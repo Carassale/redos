@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Describes what is on screen for the agent (frontmost app, numbered elements, visible text).
@@ -11,6 +12,15 @@ public protocol ScreenObserving: Sendable {
     @MainActor func frontmost() -> String?
     /// The frontmost window as an image; nil when not allowed (setting, Screen Recording) or not possible.
     @MainActor func screenshot() async -> Screenshot?
+    /// A screen task starts: a continuous view of the screen may start with it, and in Background mode clicks
+    /// must not move the user's pointer.
+    @MainActor func begin(mode: AgentMode) async
+    /// The screen task is over.
+    @MainActor func end() async
+    /// Returns once the screen has reacted to the last action (menus opening, pages loading).
+    @MainActor func settle() async
+    /// Where an element ("#12" of the last listing, or a label) is on screen, in points, top-left origin.
+    @MainActor func locate(_ target: String) -> CGRect?
 }
 
 extension ScreenObserving {
@@ -18,6 +28,12 @@ extension ScreenObserving {
     @MainActor public func screenContent() -> ScreenContent? { nil }
     @MainActor public func frontmost() -> String? { nil }
     @MainActor public func screenshot() async -> Screenshot? { nil }
+    @MainActor public func begin(mode: AgentMode) async {}
+    @MainActor public func locate(_ target: String) -> CGRect? { nil }
+    @MainActor public func end() async {}
+    @MainActor public func settle() async {
+        try? await Task.sleep(for: ScreenSettle().limit)
+    }
 }
 
 public struct ScreenContent: Sendable, Equatable {
@@ -38,6 +54,8 @@ public enum AgentStep: Sendable, Equatable {
     case act(ActionRequest)
     /// Task complete or impossible, with a short summary for the user.
     case done(String?)
+    /// Guide mode: show the user an element or a point, never act.
+    case point(AgentPointer)
 }
 
 /// Picks the next action from the task, the steps so far and the current screen (and its image, if any).
