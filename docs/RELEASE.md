@@ -4,6 +4,12 @@ Le release ufficiali sono firmate con un certificato **Developer ID Application*
 entitlements di `Resources/RedOS.entitlements`. Apple le notarizza, e il ticket viene graffettato (stapled) su app e DMG.
 Così RedOS si apre con un doppio clic, senza passare da "Apri comunque".
 
+**Senza Developer ID** il workflow di release pubblica una *release sorgente*: solo il tag e le note, dopo aver
+verificato che l'app si costruisce e parte. `docs/install.sh` costruisce quel tag sul Mac di chi installa, e
+un'app costruita sul Mac dove gira non ha l'attributo di quarantena, quindi si apre senza notarizzazione. Non
+serve nessun secret: per pubblicare basta aggiornare `VERSION` e avviare il workflow. Quando aggiungi i secret
+qui sotto, le release successive diventano notarizzate da sole.
+
 Lo sviluppo locale non cambia. `make run` e `make install` usano ancora l'identità autoprodotta
 "RedOS Development" (`make cert`), senza hardened runtime né notarizzazione.
 

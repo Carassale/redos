@@ -1,7 +1,9 @@
 name: Release
 
-# Builds, signs (Developer ID, hardened runtime), notarizes and publishes the version in VERSION: GitHub release
-# (zip + dmg) and appcast.xml on main. Needs the secrets set by scripts/setup-release-secrets.sh (docs/RELEASE.md).
+# Publishes the version in VERSION. With a Developer ID (the secrets set by scripts/setup-release-secrets.sh,
+# docs/RELEASE.md) it builds, signs, notarizes and publishes zip + dmg and appcast.xml on main. Without one it
+# publishes a source release: the tag and its notes, after checking that the app builds and starts; docs/install.sh
+# builds that tag on the user's Mac.
 on:
   workflow_dispatch:
     inputs:
@@ -37,9 +39,30 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
+      - name: Release kind
+        env:
+          CERT_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+        run: |
+          if [ -n "$CERT_P12" ]; then kind=binary; else kind=source; fi
+          echo "KIND=$kind" >> "$GITHUB_ENV"
+          echo "Release kind: $kind"
+
+      - name: Check that the source builds
+        if: env.KIND == 'source'
+        run: |
+          make app SIGN_ID=-
+          build/RedOS.app/Contents/MacOS/RedOS --self-check
+
+      - name: Publish source release
+        if: env.KIND == 'source'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/source-release.sh "$VERSION" ${{ inputs.channel == 'beta' && 'beta' || '' }}
+
       # Developer ID Application identity (docs/RELEASE.md) in a throwaway keychain; Apple's intermediate
       # certificate comes from apple.com in case the .p12 was exported without it.
       - name: Import signing identity
+        if: env.KIND == 'binary'
         env:
           CERT_P12: ${{ secrets.DEVELOPER_ID_P12 }}
           CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
@@ -60,6 +83,7 @@ jobs:
 
       # App Store Connect API key for notarytool (Developer role is enough).
       - name: Notary key
+        if: env.KIND == 'binary'
         env:
           NOTARY_KEY: ${{ secrets.NOTARY_API_KEY }}
           NOTARY_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
@@ -74,6 +98,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Sparkle key
+        if: env.KIND == 'binary'
         env:
           SPARKLE_ED_KEY: ${{ secrets.SPARKLE_ED_KEY }}
         run: |
@@ -82,9 +107,11 @@ jobs:
           echo "SPARKLE_KEY_FILE=$RUNNER_TEMP/sparkle.key" >> "$GITHUB_ENV"
 
       - name: Package
+        if: env.KIND == 'binary'
         run: make release CHANNEL=${{ inputs.channel == 'beta' && 'beta' || '' }}
 
       - name: Publish
+        if: env.KIND == 'binary'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -95,6 +122,7 @@ jobs:
       # The Homebrew tap (Carassale/homebrew-redos) gets the new version and the dmg's SHA-256. Skipped until the
       # HOMEBREW_TAP_TOKEN secret exists (docs/RELEASE.md).
       - name: Update Homebrew tap
+        if: env.KIND == 'binary'
         env:
           TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
