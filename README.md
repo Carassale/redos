@@ -594,6 +594,7 @@ eval/             evaluation datasets
 | Command | What it does |
 |---|---|
 | `make run` | build, bundle, sign and launch `build/RedOS.app` |
+| `make run-macos14` | the same, on the macOS 14 paths (see below) |
 | `make app` / `make install` | build the bundle / copy it to /Applications |
 | `make test` | unit tests |
 | `make doctor` | what RedOS is missing, from `readiness.json` |
@@ -608,6 +609,21 @@ eval/             evaluation datasets
 | `swift run -c release RedOSEval --bench` | the streaming pipeline's own costs, no model needed (see [BENCHMARKS.md](BENCHMARKS.md)) |
 | `make cert` | create the stable self-signed signing identity |
 | `make release` / `make publish` | notarized release archives and GitHub release ([docs/RELEASE.md](docs/RELEASE.md)) |
+
+**Trying the macOS 14 paths on a newer Mac.** Two development switches, read from the environment, run the
+code written for older systems: `REDOS_LEGACY_APP=1` starts the App used on macOS 14 (no `defaultLaunchBehavior`;
+`AppDelegate` closes the windows that should not be open) and `REDOS_SPEECH_BACKEND=recognizer` uses
+SFSpeechRecognizer, on-device, as on macOS 14 and 15, instead of SpeechAnalyzer. `make run-macos14` sets both.
+They can only choose the older path; what they cannot cover is how macOS 14 itself behaves. CI builds with
+deployment target 14 (`minos 14.0`) and launches the app on the oldest runner GitHub offers (macOS 15).
+
+What to try with `make run-macos14`:
+
+1. At launch only the menu bar icon appears (Settings opens by itself only at first launch).
+2. Push-to-talk (⌃⌥Space) and conversation write text while you speak, and stop on pauses. The first time,
+   macOS asks for Speech Recognition; Dictation must be on for the language (System Settings → Keyboard).
+3. A long dictation (over a minute) and call notes keep the whole text, also across pauses.
+4. Corrections said while a task runs, and “Hey Red” if enabled.
 
 The version is read from `VERSION`; the build number is the git commit count. CI (lint, tests, app bundle)
 runs on every push and pull request.

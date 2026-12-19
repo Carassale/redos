@@ -31,7 +31,7 @@ export SDKROOT ?= $(CLT_SDK)
 endif
 endif
 
-.PHONY: all build app sign run install release publish test test-live test-live-copilot eval eval-jev lint format clean cert models ollama-tune doctor
+.PHONY: all build app sign run install release publish test test-live test-live-copilot eval eval-jev lint format clean cert models ollama-tune doctor run-macos14
 
 all: app
 
@@ -83,6 +83,11 @@ QUIT_APP = pkill -x $(APP_NAME); while pgrep -x $(APP_NAME) >/dev/null; do sleep
 run: app
 	@$(QUIT_APP)
 	open "$(APP)"
+
+# The macOS 14 paths on this Mac: the legacy App (windows closed by AppDelegate) and SFSpeechRecognizer.
+run-macos14: app
+	@$(QUIT_APP)
+	open --env REDOS_LEGACY_APP=1 --env REDOS_SPEECH_BACKEND=recognizer "$(APP)"
 
 install: app
 	@$(QUIT_APP)

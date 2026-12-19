@@ -1,4 +1,5 @@
 import RedOSCore
+import RedOSVoice
 import SwiftUI
 
 /// macOS 15 and later decide which windows open at launch with `defaultLaunchBehavior`; macOS 14 has no such
@@ -9,9 +10,10 @@ enum RedOSMain {
         // CI on older macOS: the binary loads (every newer symbol is weakly linked) and exits.
         if CommandLine.arguments.contains("--self-check") {
             print("RedOS \(AppInfo.version) loads on macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
+            print("launch: \(LaunchStyle.current), speech: \(SpeechBackend.current.rawValue)")
             exit(0)
         }
-        if #available(macOS 15, *) {
+        if #available(macOS 15, *), LaunchStyle.current == .modern {
             RedOSApp.main()
         } else {
             RedOSLegacyApp.main()

@@ -1,4 +1,5 @@
 import Testing
+import RedOSCore
 @testable import RedOSVoice
 
 @Suite struct SpeechFallbackTests {
@@ -60,5 +61,24 @@ import Testing
         var talker = PauseSegmenter(pause: .seconds(2), longest: .seconds(50), now: start)
         for second in 1...51 { talker.heard("parola \(second)", at: start + .seconds(second)) }
         #expect(talker.shouldEnd(at: start + .seconds(51)))
+    }
+}
+
+/// The development switches that run the macOS 14 paths on a newer Mac, and never the other way round.
+@Suite struct MacOS14SwitchTests {
+    @Test func theRecognizerCanBeForcedOnNewerSystemsOnly() {
+        let forced = [SpeechBackend.overrideKey: "recognizer"]
+        #expect(SpeechBackend.forSystem(major: 26, environment: forced) == .recognizer)
+        #expect(SpeechBackend.forSystem(major: 27, environment: ["REDOS_SPEECH_BACKEND": "Recognizer"]) == .recognizer)
+        #expect(SpeechBackend.forSystem(major: 26, environment: ["REDOS_SPEECH_BACKEND": "anything"]) == .analyzer)
+        #expect(SpeechBackend.forSystem(major: 15, environment: [SpeechBackend.overrideKey: "analyzer"]) == .recognizer)
+    }
+
+    @Test func theLegacyAppRunsOnMacOS14OrWhenForced() {
+        #expect(LaunchStyle.forSystem(major: 14) == .legacy)
+        #expect(LaunchStyle.forSystem(major: 15) == .modern)
+        #expect(LaunchStyle.forSystem(major: 26) == .modern)
+        #expect(LaunchStyle.forSystem(major: 26, environment: [LaunchStyle.overrideKey: "1"]) == .legacy)
+        #expect(LaunchStyle.forSystem(major: 26, environment: [LaunchStyle.overrideKey: "0"]) == .modern)
     }
 }

@@ -21,7 +21,7 @@ enum Transcription {
     static func start(
         locale: Locale, onDownload: (() -> Void)?, onUpdate: @escaping UpdateHandler
     ) async throws -> any TranscriptionSession {
-        if #available(macOS 26, *) {
+        if #available(macOS 26, *), SpeechBackend.current == .analyzer {
             return try await AnalyzerSession.start(locale: locale, onDownload: onDownload, onUpdate: onUpdate)
         }
         return try await RecognizerSession.start(locale: locale, onUpdate: onUpdate)
@@ -32,7 +32,9 @@ enum Transcription {
 public enum SpeechSupport {
     public static var supportedLocales: [Locale] {
         get async {
-            if #available(macOS 26, *) { return await SpeechTranscriber.supportedLocales }
+            if #available(macOS 26, *), SpeechBackend.current == .analyzer {
+                return await SpeechTranscriber.supportedLocales
+            }
             return SFSpeechRecognizer.supportedLocales().filter {
                 SFSpeechRecognizer(locale: $0)?.supportsOnDeviceRecognition == true
             }.sorted { $0.identifier < $1.identifier }
@@ -41,7 +43,7 @@ public enum SpeechSupport {
 
     /// The on-device speech model for `locale` is there.
     public static func isInstalled(_ locale: Locale) async -> Bool {
-        if #available(macOS 26, *) {
+        if #available(macOS 26, *), SpeechBackend.current == .analyzer {
             guard let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { return false }
             let installed = await SpeechTranscriber.installedLocales
             return installed.contains { $0.identifier(.bcp47) == supported.identifier(.bcp47) }
@@ -52,7 +54,7 @@ public enum SpeechSupport {
     /// Downloads the on-device speech model for `locale` (otherwise done on first use). Before macOS 26 the models
     /// come with Dictation: this only checks that the one for `locale` is there.
     public static func install(_ locale: Locale) async throws {
-        if #available(macOS 26, *) {
+        if #available(macOS 26, *), SpeechBackend.current == .analyzer {
             guard let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
                 throw VoiceError.unsupportedLocale(locale.identifier)
             }
