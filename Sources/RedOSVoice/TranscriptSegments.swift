@@ -6,12 +6,21 @@ public enum SpeechBackend: String, Sendable, Equatable {
     case analyzer
     case recognizer
 
-    public static func forSystem(major: Int) -> SpeechBackend {
-        major >= 26 ? .analyzer : .recognizer
+    /// Development only, to try the macOS 14–25 path on a newer Mac: `REDOS_SPEECH_BACKEND=recognizer`.
+    public static let overrideKey = "REDOS_SPEECH_BACKEND"
+
+    /// SpeechAnalyzer from macOS 26; the override can only choose the older recognizer, never SpeechAnalyzer on a
+    /// system that lacks it.
+    public static func forSystem(major: Int, environment: [String: String] = [:]) -> SpeechBackend {
+        guard major >= 26 else { return .recognizer }
+        return environment[overrideKey]?.lowercased() == SpeechBackend.recognizer.rawValue ? .recognizer : .analyzer
     }
 
     public static var current: SpeechBackend {
-        forSystem(major: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
+        forSystem(
+            major: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
+            environment: ProcessInfo.processInfo.environment
+        )
     }
 }
 

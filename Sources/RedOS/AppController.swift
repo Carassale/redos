@@ -270,7 +270,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         controller.start()
-        if #unavailable(macOS 15) {
+        if LaunchStyle.current == .legacy {
             DispatchQueue.main.async { Self.closeLaunchWindows() }
         }
     }

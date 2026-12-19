@@ -73,4 +73,6 @@ jobs:
         run: |
           ditto -x -k RedOS-ci.zip .
           sw_vers
-          RedOS.app/Contents/MacOS/RedOS --self-check
+          RedOS.app/Contents/MacOS/RedOS --self-check | tee self-check.txt
+          # Before macOS 26 the voice must use SFSpeechRecognizer.
+          grep -q "speech: recognizer" self-check.txt
