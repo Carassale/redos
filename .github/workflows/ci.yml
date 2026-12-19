@@ -59,9 +59,11 @@ jobs:
           retention-days: 3
 
   # Built with the macOS 26 SDK above, loaded on macOS 14: every newer API must be weakly linked.
-  load-on-macos-14:
+  # GitHub no longer offers macos-14 runners: the oldest available one still checks that every macOS 26 symbol
+  # is weakly linked (minos 14.0 is checked in the build job).
+  load-on-older-macos:
     needs: build
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v5
