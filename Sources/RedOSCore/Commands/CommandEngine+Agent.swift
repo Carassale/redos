@@ -16,15 +16,13 @@ struct OneStepAgent: StreamingActing {
         try await agent.next(task: task, history: history, screen: screen, screenshot: screenshot, registry: registry)
     }
 
-    func lines(
-        task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry,
-        mode: AgentMode
-    ) -> AsyncThrowingStream<AgentLine, any Error> {
+    func lines(_ look: AgentLook, registry: ActionRegistry) -> AsyncThrowingStream<AgentLine, any Error> {
         AsyncThrowingStream { continuation in
             let work = Task {
                 do {
                     continuation.yield(.step(try await agent.next(
-                        task: task, history: history, screen: screen, screenshot: screenshot, registry: registry
+                        task: look.task, history: look.history, screen: look.screen, screenshot: look.screenshot,
+                        registry: registry
                     )))
                     continuation.finish()
                 } catch {

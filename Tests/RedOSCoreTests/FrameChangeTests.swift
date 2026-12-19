@@ -76,7 +76,7 @@ struct FrameChangeTests {
     @Test func settleWaitsForStillnessAfterAChange() {
         let rule = ScreenSettle(quiet: .milliseconds(150), grace: .milliseconds(250), limit: .milliseconds(600))
         let start = ContinuousClock.now
-        func at(_ ms: Int) -> ContinuousClock.Instant { start + .milliseconds(ms) }
+        func at(_ millis: Int) -> ContinuousClock.Instant { start + .milliseconds(millis) }
         // Nothing changes: done after the grace period.
         #expect(!rule.isSettled(start: start, lastChange: nil, now: at(100)))
         #expect(rule.isSettled(start: start, lastChange: nil, now: at(250)))

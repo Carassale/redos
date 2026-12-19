@@ -128,10 +128,10 @@ extension CommandEngine {
     }
 
     private func streamTurn(_ turn: AgentTurn, agent: any StreamingActing, run: inout AgentRun) async -> TurnEnd {
-        let lines = agent.lines(
-            task: turn.task, history: run.history, screen: turn.screen, screenshot: turn.screenshot,
-            registry: registry, mode: turn.mode
+        let look = AgentLook(
+            task: turn.task, history: run.history, screen: turn.screen, screenshot: turn.screenshot, mode: turn.mode
         )
+        let lines = agent.lines(look, registry: registry)
         var actedThisTurn = 0
         var screenChanged = false
         var count = 0
@@ -195,13 +195,19 @@ extension CommandEngine {
             return .acted(changesScreen: false)
         }
         guard let ran = await perform(proposed, turn: turn, run: &run) else { return .next }
+        return Self.handled(ran, proposed, actions: run.actions)
+    }
+
+    /// After a line ran: a failure ends the turn, and so does the step limit.
+    private static func handled(
+        _ ran: Result<String?, ActionError>, _ proposed: ActionRequest, actions: Int
+    ) -> Handled {
         switch ran {
-        case .failure(.cancelled): return .end(.failed(.cancelled))
-        case .failure: return .end(.lookAgain)
-        case .success: break
+        case .failure(.cancelled): .end(.failed(.cancelled))
+        case .failure: .end(.lookAgain)
+        case .success where actions >= ModelAgent.maxSteps: .end(.lookAgain)
+        case .success: .acted(changesScreen: proposed.actionID != "ui.read")
         }
-        if run.actions >= ModelAgent.maxSteps { return .end(.lookAgain) }
-        return .acted(changesScreen: proposed.actionID != "ui.read")
     }
 
     /// Before a line runs: repeated steps, and lines written for a screen that has changed since.
@@ -246,7 +252,7 @@ extension CommandEngine {
             return nil
         case .declined:
             return .failure(.cancelled)
-        case .go:
+        case .proceed:
             break
         }
         if let rect = await targetRect(request, turn: turn) {
@@ -259,7 +265,7 @@ extension CommandEngine {
         let result = await execute(command)
         run.lastAction = request.actionID
         Timing.note(AgentTiming.step(
-            turn: turn.number, step: run.actions, action: request.actionID, observe: turn.observed,
+            (turn: turn.number, step: run.actions), action: request.actionID, observe: turn.observed,
             inference: run.lineAt - turn.asked, dispatch: .now - dispatching
         ))
         switch result {
@@ -276,7 +282,7 @@ extension CommandEngine {
 }
 
 private enum Confirmation {
-    case go, refused, declined
+    case proceed, refused, declined
 }
 
 // MARK: - Confirmations, Guide and Dry-run
@@ -287,10 +293,10 @@ extension CommandEngine {
         _ request: ActionRequest, element: String, turn: AgentTurn, run: AgentRun
     ) async -> Confirmation {
         let app = SensitiveAction.app(in: turn.screen)
-        guard let kind = SensitiveAction.kind(of: request, element: element, app: app) else { return .go }
+        guard let kind = SensitiveAction.kind(of: request, element: element, app: app) else { return .proceed }
         guard let confirm = turn.session.hooks.confirm else { return .refused }
         let what = element.isEmpty ? run.style.name(request) : String(element.dropFirst(2).dropLast())
-        if await confirm(kind.question(about: what + (app.map { " · \($0)" } ?? ""))) { return .go }
+        if await confirm(kind.question(about: what + (app.map { " · \($0)" } ?? ""))) { return .proceed }
         await record(turn.session.task, request, .cancelled, route: .agent)
         return .declined
     }

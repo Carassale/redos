@@ -19,13 +19,10 @@ private struct OneTurn: StreamingActing {
         task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry
     ) async throws -> AgentStep { .done(nil) }
 
-    func lines(
-        task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry,
-        mode: AgentMode
-    ) -> AsyncThrowingStream<AgentLine, any Error> {
+    func lines(_ look: AgentLook, registry: ActionRegistry) -> AsyncThrowingStream<AgentLine, any Error> {
         let turn = turns.count == 0 ? lines : [.step(.done("fine"))]
         turns.count += 1
-        turns.modes.append(mode)
+        turns.modes.append(look.mode)
         return AsyncThrowingStream { continuation in
             for line in turn { continuation.yield(line) }
             continuation.finish()
