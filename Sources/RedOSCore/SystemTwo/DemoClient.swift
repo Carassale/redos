@@ -44,7 +44,7 @@ public struct DemoClient: ChatStreaming, ModelListing {
             To ask anything, choose an assistant in Settings → Models (a local model with Ollama, or a cloud one).
             """)
         guard wantsJSON else { return answer }
-        let encoded = (try? JSONEncoder().encode(answer)).map { String(decoding: $0, as: UTF8.self) } ?? "\"\""
+        let encoded = (try? JSONEncoder().encode(answer)).flatMap { String(bytes: $0, encoding: .utf8) } ?? "\"\""
         return #"{"steps":[],"answer":\#(encoded)}"#
     }
 

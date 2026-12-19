@@ -50,7 +50,7 @@ import Testing
         let data = try Data(contentsOf: url)
         var offset = 12
         while offset + 8 <= data.count {
-            let id = String(decoding: data[offset..<offset + 4], as: UTF8.self)
+            let id = String(bytes: data[offset..<offset + 4], encoding: .ascii)
             let size = data[offset + 4..<offset + 8].enumerated().reduce(0) { $0 | Int($1.element) << (8 * $1.offset) }
             if id == "data" {
                 return stride(from: offset + 8, to: min(offset + 8 + size, data.count) - 1, by: 2).map {

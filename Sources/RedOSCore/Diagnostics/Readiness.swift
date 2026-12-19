@@ -44,15 +44,15 @@ public struct Readiness: Codable, Sendable, Equatable {
 
         public init(
             speech: (locale: String, installed: Bool), wakeWord: (enabled: Bool, error: String?),
-            ollama: (running: Bool?, installed: [String], missing: [String])
+            ollamaRunning: Bool?, ollamaInstalled: [String], ollamaMissing: [String]
         ) {
             speechLocale = speech.locale
             speechInstalled = speech.installed
             wakeWordEnabled = wakeWord.enabled
             wakeWordError = wakeWord.error
-            ollamaRunning = ollama.running
-            ollamaInstalled = ollama.installed
-            ollamaMissing = ollama.missing
+            self.ollamaRunning = ollamaRunning
+            self.ollamaInstalled = ollamaInstalled
+            self.ollamaMissing = ollamaMissing
         }
     }
 
@@ -90,8 +90,21 @@ public struct Readiness: Codable, Sendable, Equatable {
 
     public static let defaultURL = URL.applicationSupportDirectory.appending(path: "RedOS/readiness.json")
 
+    /// The running app: its version, the macOS version and the language it speaks.
+    public struct About: Sendable {
+        public var version: String
+        public var macOS: String
+        public var language: String
+
+        public init(version: String, macOS: String, language: String) {
+            self.version = version
+            self.macOS = macOS
+            self.language = language
+        }
+    }
+
     public init(
-        about app: (version: String, macOS: String, language: String),
+        about app: About,
         permissions: [Permission: PermissionStatus], provider: Provider, models: Models, shortcuts: [Shortcut],
         at date: Date = .now
     ) {

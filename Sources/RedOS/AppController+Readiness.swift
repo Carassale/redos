@@ -15,9 +15,9 @@ extension AppController {
             permissions.refresh()
             await ollama.refresh()
             let readiness = Readiness(
-                about: (
-                    AppInfo.version, ProcessInfo.processInfo.operatingSystemVersionString,
-                    Bundle.main.preferredLocalizations.first ?? "en"
+                about: .init(
+                    version: AppInfo.version, macOS: ProcessInfo.processInfo.operatingSystemVersionString,
+                    language: Bundle.main.preferredLocalizations.first ?? "en"
                 ),
                 permissions: permissions.statuses, provider: await provider(settings),
                 models: await models(settings), shortcuts: shortcuts
@@ -50,7 +50,8 @@ extension AppController {
         return Readiness.Models(
             speech: (settings.voiceLocale, speechInstalled),
             wakeWord: (settings.wakeWordEnabled, wakeWordError),
-            ollama: (ollama.isRunning, ollama.installed ?? [], ollama.isRunning ? ollama.missing(wanted) : [])
+            ollamaRunning: ollama.isRunning, ollamaInstalled: ollama.installed ?? [],
+            ollamaMissing: ollama.isRunning ? ollama.missing(wanted) : []
         )
     }
 }

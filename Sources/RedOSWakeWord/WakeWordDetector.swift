@@ -14,7 +14,12 @@ public actor WakeWordDetector {
     static let embeddingSize = 96
 
     private let urls: [URL]
-    private typealias Models = (melspectrogram: CoreMLModel, embedding: CoreMLModel, classifier: CoreMLModel)
+    private struct Models {
+        let melspectrogram: CoreMLModel
+        let embedding: CoreMLModel
+        let classifier: CoreMLModel
+    }
+
     private var models: Models?
     private var pending: [Float] = []
     private var recent: [Float] = []
@@ -77,7 +82,7 @@ public actor WakeWordDetector {
         for url in urls {
             compiled.append(try await CoreMLModel(url: url))
         }
-        let models = (compiled[0], compiled[1], compiled[2])
+        let models = Models(melspectrogram: compiled[0], embedding: compiled[1], classifier: compiled[2])
         self.models = models
         return models
     }

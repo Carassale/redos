@@ -83,7 +83,7 @@ import Testing
         try process.run()
         let output = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        return String(decoding: output, as: UTF8.self).split(separator: " ").first.map(String.init) ?? ""
+        return (String(bytes: output, encoding: .utf8) ?? "").split(separator: " ").first.map(String.init) ?? ""
     }
 
     @discardableResult

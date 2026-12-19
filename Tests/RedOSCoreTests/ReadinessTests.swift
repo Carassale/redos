@@ -17,10 +17,11 @@ import Testing
         shortcuts: [Readiness.Shortcut] = shortcuts, language: String = "en"
     ) -> Readiness {
         Readiness(
-            about: ("1.0 (1)", "Version 26.1", language), permissions: permissions, provider: provider,
+            about: .init(version: "1.0 (1)", macOS: "Version 26.1", language: language),
+            permissions: permissions, provider: provider,
             models: .init(
                 speech: ("it-IT", speech), wakeWord: (wakeWordError != nil, wakeWordError),
-                ollama: (ollama.0, ["gemma4:e4b-it-qat"], ollama.1)
+                ollamaRunning: ollama.0, ollamaInstalled: ["gemma4:e4b-it-qat"], ollamaMissing: ollama.1
             ),
             shortcuts: shortcuts, at: Date(timeIntervalSince1970: 1_800_000_000)
         )
@@ -34,7 +35,7 @@ import Testing
         let readiness = Self.readiness(provider: .init(id: "openai", model: "gpt", needsKey: true, hasKey: false))
         let data = try readiness.encoded()
         #expect(try Readiness.decode(data) == readiness)
-        let text = String(decoding: data, as: UTF8.self)
+        let text = String(bytes: data, encoding: .utf8) ?? ""
         #expect(text.contains(#""hasKey" : false"#))
         #expect(!text.lowercased().contains("apikey"))
         #expect(text.contains("2027-01-15T08:00:00Z"))
@@ -144,6 +145,6 @@ import Testing
         try process.run()
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        return (process.terminationStatus, String(decoding: data, as: UTF8.self))
+        return (process.terminationStatus, String(bytes: data, encoding: .utf8) ?? "")
     }
 }
