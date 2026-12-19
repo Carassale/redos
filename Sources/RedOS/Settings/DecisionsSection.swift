@@ -38,7 +38,7 @@ struct DecisionsSection: View {
                 }
             }
         } header: {
-            Text("Fast decisions (System One)")
+            Text("Who decides")
         } footer: {
             Text(settings.decisionProvider == .local ? Self.localFooter : Self.jevFooter)
                 .font(.footnote).foregroundStyle(.secondary)
@@ -77,7 +77,7 @@ struct DecisionsSection: View {
     }
 
     private static let localFooter: LocalizedStringKey = """
-        The local model chooses the action; questions and screen tasks are sorted by System Two. Works offline.
+        The Ollama model below chooses the action; questions and screen tasks go to the assistant. Works offline.
         """
 
     private static let jevFooter: LocalizedStringKey = """

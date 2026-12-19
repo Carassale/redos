@@ -258,7 +258,10 @@ struct GeneralSettingsView: View {
         guard settings.systemTwoProvider != .ollama else { return "Everything stays on this Mac." }
         return settings.prefersAccuracy
             ? "Accuracy: questions, multi-step tasks and screen tasks go to this provider; simple commands stay local."
-            : "Speed: questions go to this provider; multi-step and screen tasks are planned on this Mac."
+            : """
+              Speed: questions go to this provider; multi-step and screen tasks are planned on this Mac with \
+              Ollama, or by the provider without it.
+              """
     }
 }
 

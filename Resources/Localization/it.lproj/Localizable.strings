@@ -462,3 +462,11 @@
 "Command panel" = "Pannello dei comandi";
 "Push to talk" = "Premi per parlare";
 "Kill switch" = "Interruttore di emergenza";
+"Fast decisions (optional)" = "Decisioni veloci (facoltative)";
+"Who decides" = "Chi decide";
+"RedOS needs one choice: the assistant. What it knows by heart (“apri Safari”, “15% di 240”) needs no model at all." = "A RedOS serve una sola scelta: l'assistente. Quello che conosce a memoria (“apri Safari”, “15% di 240”) non usa nessun modello.";
+"Answers questions, plans multi-step tasks, works on the screen, draws diagrams and writes call notes. Without fast decisions it also understands every other request, a second or two slower." = "Risponde alle domande, pianifica i compiti in più passi, lavora sullo schermo, disegna diagrammi e scrive gli appunti delle call. Senza decisioni veloci capisce anche tutte le altre richieste, uno o due secondi più lentamente.";
+"A small model decides in about a second whether a free-form command can run right away (“metti il volume al 30%”) or needs the assistant: on this Mac with Ollama (about 10 GB, offline) or in the cloud with Jev. Without it, those requests go to the assistant." = "Un modello piccolo decide in circa un secondo se un comando libero si può eseguire subito (“metti il volume al 30%”) o serve l'assistente: su questo Mac con Ollama (circa 10 GB, offline) o nel cloud con Jev. Senza, quelle richieste vanno all'assistente.";
+"Commands: decides what a free-form command means (about 6 GB). Parameters: reads names, numbers and text from it (about 4 GB), also when Jev decides." = "Comandi: decide cosa significa un comando libero (circa 6 GB). Parametri: ne legge nomi, numeri e testo (circa 4 GB), anche quando decide Jev.";
+"The Ollama model below chooses the action; questions and screen tasks go to the assistant. Works offline." = "Il modello Ollama qui sotto sceglie l'azione; domande e compiti sullo schermo vanno all'assistente. Funziona offline.";
+"Speed: questions go to this provider; multi-step and screen tasks are planned on this Mac with Ollama, or by the provider without it." = "Velocità: le domande vanno a questo provider; i compiti in più passi e sullo schermo si pianificano su questo Mac con Ollama, o dal provider se Ollama non c'è.";

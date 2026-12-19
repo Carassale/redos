@@ -127,9 +127,10 @@ public struct CommandEngine: Sendable {
         if let steps = parser.parsePlan(input) {
             return await check(ResolvedPlan(input: input, steps: steps, route: .fastPath))
         }
+        // Without a model for fast decisions (no Ollama, no Jev) the assistant decides: answer, plan, screen,
+        // research or diagram. It is slower, but works with any assistant, Demo included.
         guard let router else {
-            await record(input, nil, .unrecognized)
-            return .unrecognized
+            return await escalate(input, to: assistant ?? planner, guess: nil, confidence: 0)
         }
         do {
             await ActivityReporter.report(.understanding)
@@ -150,6 +151,11 @@ public struct CommandEngine: Sendable {
                 return await resolveKind(of: input, decision, confidence: confidence)
             }
         } catch {
+            // Ollama not installed or not running, Jev unreachable: the assistant takes the request instead.
+            if (assistant ?? planner) != nil, !Task.isCancelled {
+                Timing.note("fast decisions unavailable (\(type(of: error))), asking the assistant")
+                return await escalate(input, to: assistant ?? planner, guess: nil, confidence: 0)
+            }
             let actionError = ActionError.failed(error.localizedDescription)
             await record(input, nil, .failed, route: .systemOne, error: actionError)
             return .unavailable(error.localizedDescription)

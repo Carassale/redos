@@ -6,32 +6,44 @@ enum SettingsStatus: Equatable {
     case error(String)
 }
 
-/// The assistant (System Two) and the local Ollama models; model lists load on their own.
+/// One choice up front, the assistant; fast decisions (Ollama or Jev) are optional and folded away. Model lists
+/// load on their own.
 struct ModelsSettingsView: View {
     let controller: AppController
     @Binding var settings: AppSettings
     @Binding var apiKey: String
     @State private var remote: [String] = []
     @State private var isLoadingRemote = false
+    @State private var showsFastDecisions = false
 
     private var ollama: OllamaSetup { controller.ollama }
 
     var body: some View {
         Form {
-            assistantSection
-            DecisionsSection(controller: controller, settings: $settings)
-            localSection
             Section {
-                LabeledContent("Minimum probability to act") {
-                    HStack {
-                        Slider(value: $settings.threshold, in: 0.3...0.95, step: 0.05)
-                        Text(settings.threshold, format: .number.precision(.fractionLength(2))).monospacedDigit()
-                    }
+                Text(Self.intro).foregroundStyle(.secondary)
+            }
+            assistantSection
+            Section {
+                DisclosureGroup(isExpanded: $showsFastDecisions) {
+                    Text(Self.fastDecisionsInfo).font(.callout).foregroundStyle(.secondary)
+                } label: {
+                    Text("Fast decisions (optional)")
                 }
-            } header: {
-                Text("Advanced")
-            } footer: {
-                Text(Self.thresholdFooter).font(.footnote).foregroundStyle(.secondary)
+            }
+            if showsFastDecisions {
+                DecisionsSection(controller: controller, settings: $settings)
+                localSection
+                Section {
+                    LabeledContent("Minimum probability to act") {
+                        HStack {
+                            Slider(value: $settings.threshold, in: 0.3...0.95, step: 0.05)
+                            Text(settings.threshold, format: .number.precision(.fractionLength(2))).monospacedDigit()
+                        }
+                    }
+                } footer: {
+                    Text(Self.thresholdFooter).font(.footnote).foregroundStyle(.secondary)
+                }
             }
         }
         .formStyle(.grouped)
@@ -64,10 +76,9 @@ struct ModelsSettingsView: View {
                 await AssistantCheck.run(settings, apiKey: apiKey, registry: controller.registry)
             }
         } header: {
-            Text("Assistant (System Two)")
+            Text("Assistant")
         } footer: {
-            Text("Answers questions, plans multi-step tasks, reads the screen and draws diagrams.")
-                .font(.footnote).foregroundStyle(.secondary)
+            Text(Self.assistantFooter).font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -89,9 +100,25 @@ struct ModelsSettingsView: View {
         }
     }
 
+    private static let intro: LocalizedStringKey = """
+        RedOS needs one choice: the assistant. What it knows by heart (“apri Safari”, “15% di 240”) needs no \
+        model at all.
+        """
+
+    private static let assistantFooter: LocalizedStringKey = """
+        Answers questions, plans multi-step tasks, works on the screen, draws diagrams and writes call notes. \
+        Without fast decisions it also understands every other request, a second or two slower.
+        """
+
+    private static let fastDecisionsInfo: LocalizedStringKey = """
+        A small model decides in about a second whether a free-form command can run right away \
+        (“metti il volume al 30%”) or needs the assistant: on this Mac with Ollama (about 10 GB, offline) or in \
+        the cloud with Jev. Without it, those requests go to the assistant.
+        """
+
     private static let localFooter: LocalizedStringKey = """
-        Commands: understands simple commands in about a second. \
-        Parameters: a smaller model that extracts names, numbers and text.
+        Commands: decides what a free-form command means (about 6 GB). \
+        Parameters: reads names, numbers and text from it (about 4 GB), also when Jev decides.
         """
 
     private static let thresholdFooter: LocalizedStringKey = """

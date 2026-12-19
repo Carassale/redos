@@ -101,7 +101,9 @@ final class AppController {
         }
         // Accuracy: multi-step plans and the screen agent use the provider too; speed keeps them on the
         // local model (~1 s, cached prompt).
-        let thinker: any ChatCompleting = settings.prefersAccuracy ? writer : ollama
+        // Without Ollama, speed falls back to the assistant instead of failing.
+        let thinker: any ChatCompleting = settings.prefersAccuracy ? writer
+            : FallbackClient(primary: ollama, fallback: writer)
         Task { await writer.preload() }
         let voice = VoiceSettings(
             locale: Locale(identifier: settings.voiceLocale), speaksAnswers: settings.speaksAnswers,
