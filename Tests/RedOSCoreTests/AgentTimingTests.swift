@@ -5,7 +5,7 @@ import Testing
 @Suite struct AgentTimingTests {
     @Test func stepLinesNameTheActionAndTheFourDurations() {
         let line = AgentTiming.step(
-            turn: 2, step: 3, action: "ui.press", observe: .milliseconds(120), inference: .milliseconds(640),
+            (turn: 2, step: 3), action: "ui.press", observe: .milliseconds(120), inference: .milliseconds(640),
             dispatch: .milliseconds(35)
         )
         #expect(line == "agent turn 2 step 3 ui.press · observe 0.120 · inference 0.640 · dispatch 0.035")

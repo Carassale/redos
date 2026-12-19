@@ -6,10 +6,26 @@ public protocol StreamingActing: Acting {
     var streamsLines: Bool { get }
 
     /// The lines of one turn, as they are written; the engine stops reading when it needs a fresh look.
-    func lines(
-        task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry,
-        mode: AgentMode
-    ) -> AsyncThrowingStream<AgentLine, any Error>
+    func lines(_ look: AgentLook, registry: ActionRegistry) -> AsyncThrowingStream<AgentLine, any Error>
+}
+
+/// What the agent is given for one turn: the task, what it did so far and the screen as it is now.
+public struct AgentLook: Sendable {
+    public var task: String
+    public var history: [String]
+    public var screen: String
+    public var screenshot: Screenshot?
+    public var mode: AgentMode
+
+    public init(
+        task: String, history: [String], screen: String, screenshot: Screenshot? = nil, mode: AgentMode = .standard
+    ) {
+        self.task = task
+        self.history = history
+        self.screen = screen
+        self.screenshot = screenshot
+        self.mode = mode
+    }
 }
 
 /// The streaming agent: the model writes commands in `AgentGrammar`, one per line, several per turn when they are
@@ -98,15 +114,15 @@ public struct LineAgent: StreamingActing {
         return message
     }
 
-    public func lines(
-        task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry,
-        mode: AgentMode
-    ) -> AsyncThrowingStream<AgentLine, any Error> {
+    public func lines(_ look: AgentLook, registry: ActionRegistry) -> AsyncThrowingStream<AgentLine, any Error> {
         let messages: [ChatMessage] = [
             .system(Self.systemPrompt),
             .user(
-                Self.message(task: task, history: history, screen: screen, screenshot: screenshot, mode: mode),
-                images: screenshot.map { [$0.jpeg] }
+                Self.message(
+                    task: look.task, history: look.history, screen: look.screen, screenshot: look.screenshot,
+                    mode: look.mode
+                ),
+                images: look.screenshot.map { [$0.jpeg] }
             ),
         ]
         let deltas = client.chatDeltas(messages, maxTokens: 300)
@@ -116,8 +132,8 @@ public struct LineAgent: StreamingActing {
                 var actions = 0
                 do {
                     for try await delta in deltas {
-                        for line in parser.feed(delta) {
-                            if Self.emit(line, actions: &actions, to: continuation) { return }
+                        for line in parser.feed(delta) where Self.emit(line, actions: &actions, to: continuation) {
+                            return
                         }
                     }
                     for line in parser.finish() where Self.emit(line, actions: &actions, to: continuation) {
@@ -148,9 +164,8 @@ public struct LineAgent: StreamingActing {
     public func next(
         task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry
     ) async throws -> AgentStep {
-        let lines = lines(
-            task: task, history: history, screen: screen, screenshot: screenshot, registry: registry, mode: .standard
-        )
+        let look = AgentLook(task: task, history: history, screen: screen, screenshot: screenshot)
+        let lines = lines(look, registry: registry)
         for try await line in lines {
             if case .step(let step) = line { return step }
         }

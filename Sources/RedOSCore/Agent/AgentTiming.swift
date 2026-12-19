@@ -7,10 +7,11 @@ public enum AgentTiming {
     /// One action: `observe` is the look at the screen of its turn, `inference` the time from asking the model
     /// to this line being complete, `dispatch` the time to run it.
     public static func step(
-        turn: Int, step: Int, action: String, observe: Duration, inference: Duration, dispatch: Duration
+        _ position: (turn: Int, step: Int), action: String, observe: Duration, inference: Duration,
+        dispatch: Duration
     ) -> String {
-        "agent turn \(turn) step \(step) \(action) · observe \(seconds(observe)) · inference \(seconds(inference))"
-            + " · dispatch \(seconds(dispatch))"
+        "agent turn \(position.turn) step \(position.step) \(action) · observe \(seconds(observe))"
+            + " · inference \(seconds(inference)) · dispatch \(seconds(dispatch))"
     }
 
     /// One turn: how long the model took to write its first line and all of them.

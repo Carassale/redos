@@ -50,26 +50,21 @@ public struct JevAgent: StreamingActing {
         (fallback as? any StreamingActing)?.streamsLines ?? false
     }
 
-    public func lines(
-        task: String, history: [String], screen: String, screenshot: Screenshot?, registry: ActionRegistry,
-        mode: AgentMode
-    ) -> AsyncThrowingStream<AgentLine, any Error> {
+    public func lines(_ look: AgentLook, registry: ActionRegistry) -> AsyncThrowingStream<AgentLine, any Error> {
         AsyncThrowingStream { continuation in
             let work = Task {
                 do {
-                    if let step = await quickStep(task: task, history: history, screen: screen) {
+                    if let step = await quickStep(task: look.task, history: look.history, screen: look.screen) {
                         continuation.yield(.step(step))
                     } else if let streaming = fallback as? any StreamingActing {
-                        let lines = streaming.lines(
-                            task: task, history: history, screen: screen, screenshot: screenshot, registry: registry,
-                            mode: mode
-                        )
+                        let lines = streaming.lines(look, registry: registry)
                         for try await line in lines {
                             continuation.yield(line)
                         }
                     } else {
                         continuation.yield(.step(try await fallback.next(
-                            task: task, history: history, screen: screen, screenshot: screenshot, registry: registry
+                            task: look.task, history: look.history, screen: look.screen, screenshot: look.screenshot,
+                            registry: registry
                         )))
                     }
                     continuation.finish()
