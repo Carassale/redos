@@ -189,7 +189,10 @@ struct LiveCopilotTests {
             let result = try await planner.plan(input, registry: registry)
             #expect(result.research != nil, "\(input) -> \(result)")
         }
-        for input in ["scrivi a Marco su Teams che arrivo tra 5 minuti", "crea un evento domani alle 10 in Calendario"] {
+        let appTasks = [
+            "scrivi a Marco su Teams che arrivo tra 5 minuti", "crea un evento domani alle 10 in Calendario",
+        ]
+        for input in appTasks {
             let result = try await planner.plan(input, registry: registry)
             #expect(result.needsScreen || !result.steps.isEmpty, "\(input) -> \(result)")
         }
