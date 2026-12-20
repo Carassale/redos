@@ -71,6 +71,7 @@ struct SetupView: View {
         case .demo: true
         case .ollama: ollama.has(settings.systemTwoModel)
         case .copilot: FileManager.default.isExecutableFile(atPath: settings.copilotPath)
+        case .claudeCode: FileManager.default.isExecutableFile(atPath: settings.claudePath)
         case .openAI, .anthropic, .gemini: !apiKey.isEmpty
         }
     }
@@ -89,10 +90,17 @@ struct SetupView: View {
                 if isAssistantReady {
                     LabeledContent("Copilot CLI") { Text(verbatim: settings.copilotPath).foregroundStyle(.secondary) }
                 }
+            case .claudeCode:
+                if isAssistantReady {
+                    LabeledContent("Claude Code") { Text(verbatim: settings.claudePath).foregroundStyle(.secondary) }
+                }
             case .openAI, .anthropic, .gemini:
                 SecureField("API key", text: $apiKey)
             }
-            ProviderHelp(provider: settings.systemTwoProvider, copilotPath: $settings.copilotPath)
+            ProviderHelp(
+                provider: settings.systemTwoProvider, copilotPath: $settings.copilotPath,
+                claudePath: $settings.claudePath
+            )
             HStack {
                 AssistantTestRow { [settings, apiKey, controller] in
                     await AssistantCheck.run(settings, apiKey: apiKey, registry: controller.registry)

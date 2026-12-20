@@ -46,10 +46,11 @@ struct OllamaStatusRows: View {
     }
 }
 
-/// How to get the provider ready: an API key link, or how to install the Copilot CLI.
+/// How to get the provider ready: an API key link, or how to install the Copilot or Claude Code CLI.
 struct ProviderHelp: View {
     let provider: SystemTwoProvider
     @Binding var copilotPath: String
+    @Binding var claudePath: String
     @State private var isDetecting = false
 
     static let copilotInstall = "npm install -g @github/copilot"
@@ -57,33 +58,51 @@ struct ProviderHelp: View {
         Install the GitHub Copilot CLI in Terminal (needs Node.js and a Copilot subscription), \
         then run “copilot” once to sign in:
         """
+    static let claudeInstall = "curl -fsSL https://claude.ai/install.sh | bash"
+    private static let claudeSteps: LocalizedStringKey = """
+        Install Claude Code in Terminal, then run “claude” once and sign in with your Claude account \
+        (Pro or Max): RedOS uses that subscription, no API key.
+        """
 
     var body: some View {
         if let url = provider.keyURL {
             Link("Get an API key", destination: url)
         }
         if provider == .copilot, !FileManager.default.isExecutableFile(atPath: copilotPath) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(Self.copilotSteps)
-                HStack {
-                    Text(verbatim: Self.copilotInstall).font(.body.monospaced()).textSelection(.enabled)
-                    Button("Copy") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(Self.copilotInstall, forType: .string)
-                    }
-                    Spacer()
-                    Button("Detect") {
-                        Task {
-                            isDetecting = true
-                            if let url = await CopilotCLI.locate() { copilotPath = url.path }
-                            isDetecting = false
-                        }
-                    }
-                    .disabled(isDetecting)
-                }
+            install(Self.copilotSteps, command: Self.copilotInstall) {
+                if let url = await CopilotCLI.locate() { copilotPath = url.path }
             }
-            .font(.callout)
         }
+        if provider == .claudeCode, !FileManager.default.isExecutableFile(atPath: claudePath) {
+            install(Self.claudeSteps, command: Self.claudeInstall) {
+                if let url = await ClaudeCodeCLI.locate() { claudePath = url.path }
+            }
+        }
+    }
+
+    private func install(
+        _ steps: LocalizedStringKey, command: String, detect: @escaping @MainActor () async -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(steps)
+            HStack {
+                Text(verbatim: command).font(.body.monospaced()).textSelection(.enabled)
+                Button("Copy") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(command, forType: .string)
+                }
+                Spacer()
+                Button("Detect") {
+                    Task {
+                        isDetecting = true
+                        await detect()
+                        isDetecting = false
+                    }
+                }
+                .disabled(isDetecting)
+            }
+        }
+        .font(.callout)
     }
 }
 
@@ -94,7 +113,7 @@ extension SystemTwoProvider {
         case .openAI: URL(string: "https://platform.openai.com/api-keys")
         case .anthropic: URL(string: "https://console.anthropic.com/settings/keys")
         case .gemini: URL(string: "https://aistudio.google.com/apikey")
-        case .ollama, .copilot, .demo: nil
+        case .ollama, .copilot, .claudeCode, .demo: nil
         }
     }
 }

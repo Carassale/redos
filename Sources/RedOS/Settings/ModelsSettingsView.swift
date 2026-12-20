@@ -48,7 +48,9 @@ struct ModelsSettingsView: View {
         }
         .formStyle(.grouped)
         .task { await ollama.refresh() }
-        .task(id: "\(settings.systemTwoProvider.rawValue)|\(apiKey.isEmpty)|\(settings.copilotPath)") {
+        .task(id: [
+            settings.systemTwoProvider.rawValue, "\(apiKey.isEmpty)", settings.copilotPath, settings.claudePath,
+        ]) {
             await loadRemote()
         }
     }
@@ -66,7 +68,15 @@ struct ModelsSettingsView: View {
                     TextField("Copilot CLI", text: $settings.copilotPath).labelsHidden()
                 }
             }
-            ProviderHelp(provider: settings.systemTwoProvider, copilotPath: $settings.copilotPath)
+            if settings.systemTwoProvider == .claudeCode {
+                LabeledContent("Claude Code") {
+                    TextField("Claude Code", text: $settings.claudePath).labelsHidden()
+                }
+            }
+            ProviderHelp(
+                provider: settings.systemTwoProvider, copilotPath: $settings.copilotPath,
+                claudePath: $settings.claudePath
+            )
             modelPicker(
                 "Model", selection: $settings.systemTwoModel,
                 options: settings.systemTwoProvider == .ollama ? ollama.installed ?? [] : remote,
@@ -157,6 +167,9 @@ struct ModelsSettingsView: View {
         if provider == .copilot, settings.copilotPath.isEmpty {
             if let url = await CopilotCLI.locate() { settings.copilotPath = url.path }
             return
+        }
+        if provider == .claudeCode, settings.claudePath.isEmpty {
+            if let url = await ClaudeCodeCLI.locate() { settings.claudePath = url.path }
         }
         if provider.needsAPIKey, apiKey.isEmpty { return }
         isLoadingRemote = true

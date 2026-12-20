@@ -486,3 +486,10 @@
 "Download and Prepare (about 630 MB)" = "Scarica e prepara (circa 630 MB)";
 "The first time it takes a few minutes: the model is downloaded and optimized for this Mac." = "La prima volta servono alcuni minuti: il modello viene scaricato e ottimizzato per questo Mac.";
 "Both engines work on this Mac: audio never leaves it. Whisper understands accents, names and English words in Italian sentences better; Apple's is a little faster." = "Entrambi i motori lavorano su questo Mac: l'audio non esce mai. Whisper capisce meglio accenti, nomi e parole inglesi nelle frasi in italiano; quello di Apple è un po' più veloce.";
+
+/* Claude through the Claude Code CLI and the user's subscription */
+"Claude (your subscription, Claude Code CLI)" = "Claude (il tuo abbonamento, Claude Code CLI)";
+"Claude Code CLI not found. Set its path in Settings." = "Claude Code CLI non trovata. Imposta il percorso nelle Impostazioni.";
+"Install Claude Code in Terminal, then run “claude” once and sign in with your Claude account (Pro or Max): RedOS uses that subscription, no API key." = "Installa Claude Code dal Terminale, poi esegui “claude” una volta e accedi con il tuo account Claude (Pro o Max): RedOS usa quell'abbonamento, senza chiave API.";
+"The Claude Code CLI was not found." = "La CLI di Claude Code non è stata trovata.";
+"Run “curl -fsSL https://claude.ai/install.sh | bash”, then “claude” once to sign in." = "Esegui “curl -fsSL https://claude.ai/install.sh | bash”, poi “claude” una volta per accedere.";

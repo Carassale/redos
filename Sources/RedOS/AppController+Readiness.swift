@@ -36,6 +36,9 @@ extension AppController {
         if provider == .copilot {
             let path = settings.copilotPath
             hasCLI = FileManager.default.isExecutableFile(atPath: path) ? true : await CopilotCLI.locate() != nil
+        } else if provider == .claudeCode {
+            let path = settings.claudePath
+            hasCLI = FileManager.default.isExecutableFile(atPath: path) ? true : await ClaudeCodeCLI.locate() != nil
         }
         return Readiness.Provider(
             id: provider.rawValue, model: settings.systemTwoModel, needsKey: provider.needsAPIKey,
