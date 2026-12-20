@@ -8,6 +8,11 @@ struct VoiceSettings: Equatable {
     var speaksAnswers: Bool
     /// After a spoken request, the microphone stays open for a follow-up (and to talk over the answer).
     var keepsListening: Bool
+    var speechEngine: SpeechEngine = .system
+    /// The user's terms and the apps on this Mac, for the speech model.
+    var vocabulary: [String] = []
+    /// Silence that ends a hands-free dictation.
+    var pause: Duration = .seconds(1.5)
 }
 
 @MainActor
@@ -106,6 +111,8 @@ final class CommandPanelController {
     func update(engine: CommandEngine, voice: VoiceSettings) {
         self.engine = engine
         self.voice = voice
+        listener.speechEngine = voice.speechEngine
+        listener.vocabulary = voice.vocabulary
     }
 
     func toggle() {

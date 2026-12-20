@@ -29,6 +29,10 @@ public final class SpeechListener {
     public var onDownload: (() -> Void)?
     /// Microphone level from 0 (silence) to 1 (loud voice), about ten times a second.
     public var onLevel: ((Float) -> Void)?
+    /// The model that turns speech into text; applies from the next `start`.
+    public var speechEngine: SpeechEngine = .system
+    /// Names, apps and terms the model should spell right.
+    public var vocabulary: [String] = []
 
     private var engine = AVAudioEngine()
     private var session: (any TranscriptionSession)?
@@ -58,7 +62,9 @@ public final class SpeechListener {
         // Callers may poll `transcript` before the model is ready: never show the previous one.
         segments = TranscriptSegments()
         await cancel()
-        let session = try await Transcription.start(locale: locale, onDownload: onDownload) { [weak self] update in
+        let session = try await Transcription.start(
+            locale: locale, engine: speechEngine, vocabulary: vocabulary, onDownload: onDownload
+        ) { [weak self] update in
             guard let self else { return }
             segments.apply(update)
             onTranscript?(transcript)

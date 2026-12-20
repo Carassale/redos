@@ -17,14 +17,23 @@ typealias UpdateHandler = @MainActor (TranscriptUpdate) -> Void
 
 @MainActor
 enum Transcription {
-    /// Starts the session for this Mac's backend. `onDownload` is called once if a speech model is downloaded first.
+    /// Starts the session for `engine` (the system's: this Mac's backend). `onDownload` is called once if a
+    /// speech model is downloaded first. `vocabulary` (names, apps, terms) helps spell them right.
     static func start(
-        locale: Locale, onDownload: (() -> Void)?, onUpdate: @escaping UpdateHandler
+        locale: Locale, engine: SpeechEngine = .system, vocabulary: [String] = [], onDownload: (() -> Void)?,
+        onUpdate: @escaping UpdateHandler
     ) async throws -> any TranscriptionSession {
-        if #available(macOS 26, *), SpeechBackend.current == .analyzer {
-            return try await AnalyzerSession.start(locale: locale, onDownload: onDownload, onUpdate: onUpdate)
+        if engine == .whisper {
+            return try await WhisperSession.start(
+                locale: locale, vocabulary: vocabulary, onDownload: onDownload, onUpdate: onUpdate
+            )
         }
-        return try await RecognizerSession.start(locale: locale, onUpdate: onUpdate)
+        if #available(macOS 26, *), SpeechBackend.current == .analyzer {
+            return try await AnalyzerSession.start(
+                locale: locale, vocabulary: vocabulary, onDownload: onDownload, onUpdate: onUpdate
+            )
+        }
+        return try await RecognizerSession.start(locale: locale, vocabulary: vocabulary, onUpdate: onUpdate)
     }
 }
 
@@ -88,7 +97,7 @@ final class AnalyzerSession: TranscriptionSession {
     }
 
     static func start(
-        locale: Locale, onDownload: (() -> Void)?, onUpdate: @escaping UpdateHandler
+        locale: Locale, vocabulary: [String], onDownload: (() -> Void)?, onUpdate: @escaping UpdateHandler
     ) async throws -> AnalyzerSession {
         guard let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
             throw VoiceError.unsupportedLocale(locale.identifier)
@@ -104,6 +113,11 @@ final class AnalyzerSession: TranscriptionSession {
             throw VoiceError.unsupportedLocale(supported.identifier)
         }
         let analyzer = SpeechAnalyzer(modules: [transcriber])
+        if !vocabulary.isEmpty {
+            let context = AnalysisContext()
+            context.contextualStrings = [.general: vocabulary]
+            try? await analyzer.setContext(context)
+        }
         let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
         let session = AnalyzerSession(format: format, analyzer: analyzer, input: continuation)
         session.results = Task {
@@ -155,8 +169,13 @@ final class RecognizerSession: TranscriptionSession {
     private var segmenter = PauseSegmenter()
     private var ticker: Task<Void, Never>?
 
-    private init(recognizer: SFSpeechRecognizer, format: AVAudioFormat, onUpdate: @escaping UpdateHandler) {
+    private let vocabulary: [String]
+
+    private init(
+        recognizer: SFSpeechRecognizer, format: AVAudioFormat, vocabulary: [String], onUpdate: @escaping UpdateHandler
+    ) {
         self.recognizer = recognizer
+        self.vocabulary = vocabulary
         self.format = format
         self.onUpdate = onUpdate
         let feed = RequestFeed()
@@ -164,7 +183,9 @@ final class RecognizerSession: TranscriptionSession {
         sink = AudioConversion(format: format) { feed.append($0) }.sink
     }
 
-    static func start(locale: Locale, onUpdate: @escaping UpdateHandler) async throws -> RecognizerSession {
+    static func start(
+        locale: Locale, vocabulary: [String], onUpdate: @escaping UpdateHandler
+    ) async throws -> RecognizerSession {
         guard await authorized() else { throw VoiceError.speechRecognitionDenied }
         guard let recognizer = SFSpeechRecognizer(locale: locale) else {
             throw VoiceError.unsupportedLocale(locale.identifier)
@@ -174,7 +195,7 @@ final class RecognizerSession: TranscriptionSession {
         }
         let session = RecognizerSession(
             recognizer: recognizer, format: SFSpeechAudioBufferRecognitionRequest().nativeAudioFormat,
-            onUpdate: onUpdate
+            vocabulary: vocabulary, onUpdate: onUpdate
         )
         session.begin()
         session.ticker = Task { [weak session] in
@@ -205,6 +226,7 @@ final class RecognizerSession: TranscriptionSession {
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
+        request.contextualStrings = vocabulary
         let current = segment
         segment += 1
         open.insert(current)

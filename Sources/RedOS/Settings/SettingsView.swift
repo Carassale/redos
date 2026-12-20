@@ -174,10 +174,19 @@ struct GeneralSettingsView: View {
                     Text("Speed").tag(false)
                 }
                 .pickerStyle(.segmented)
+                Picker("How it works", selection: $settings.workStyle) {
+                    Text("Answer").tag(WorkStyle.answer)
+                    Text("Use the Mac").tag(WorkStyle.useTheMac)
+                }
+                .pickerStyle(.segmented)
             } header: {
                 Text("Behavior")
             } footer: {
-                Text(priorityFooter).font(.footnote).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(priorityFooter)
+                    Text(settings.workStyle == .answer ? Self.answerFooter : Self.useTheMacFooter)
+                }
+                .font(.footnote).foregroundStyle(.secondary)
             }
 
             PersonaSection(settings: $settings)
@@ -223,6 +232,8 @@ struct GeneralSettingsView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
 
+            SpeechRecognitionSection(settings: $settings)
+
             // Applied immediately, like Sparkle's own preferences.
             Section("Updates") {
                 Toggle("Check for updates automatically", isOn: $checksForUpdates)
@@ -248,6 +259,15 @@ struct GeneralSettingsView: View {
             voiceLocales = Set(supported + [settings.voiceLocale]).sorted()
         }
     }
+
+    private static let answerFooter: LocalizedStringKey = """
+        Answer: questions are answered by the assistant and researched in the background. Fastest.
+        """
+
+    private static let useTheMacFooter: LocalizedStringKey = """
+        Use the Mac: RedOS searches in the browser on screen, reads the pages and works in your apps to get to \
+        the answer. Slower, and you see every step; sending and deleting are still confirmed.
+        """
 
     private static let wakeWordFooter: LocalizedStringKey = """
         Say “Hey Red” and then the command: it is sent when you pause. \

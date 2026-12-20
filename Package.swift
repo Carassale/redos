@@ -8,12 +8,13 @@ let package = Package(
         .executable(name: "RedOS", targets: ["RedOS"])
     ],
     dependencies: [
-        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.0")
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.0"),
+        .package(url: "https://github.com/argmaxinc/WhisperKit", from: "1.2.0"),
     ],
     targets: [
         .target(name: "RedOSCore"),
         .target(name: "RedOSActions", dependencies: ["RedOSCore"]),
-        .target(name: "RedOSVoice"),
+        .target(name: "RedOSVoice", dependencies: [.product(name: "WhisperKit", package: "WhisperKit")]),
         .target(name: "RedOSWakeWord", dependencies: ["RedOSVoice"]),
         .executableTarget(
             name: "RedOS",

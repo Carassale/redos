@@ -180,6 +180,28 @@ struct LiveCopilotTests {
         try await LiveSystemTwo.expectAnswer("quanto fa 17 per 23?", client: client, registry: registry)
     }
 
+    /// Use the Mac: questions go to the browser, app tasks to the agent, greetings and sums stay answers.
+    @Test func useTheMac() async throws {
+        let planner = ModelPlanner(client: client, workStyle: .useTheMac)
+        for input in [
+            "chi ha scritto i Promessi Sposi?", "come si crea un branch su GitLab?", "che tempo fa domani a Torino?",
+        ] {
+            let result = try await planner.plan(input, registry: registry)
+            #expect(result.research != nil, "\(input) -> \(result)")
+        }
+        let appTasks = [
+            "scrivi a Marco su Teams che arrivo tra 5 minuti", "crea un evento domani alle 10 in Calendario",
+        ]
+        for input in appTasks {
+            let result = try await planner.plan(input, registry: registry)
+            #expect(result.needsScreen || !result.steps.isEmpty, "\(input) -> \(result)")
+        }
+        for input in ["grazie!", "quanto fa 17 per 23?"] {
+            let result = try await planner.plan(input, registry: registry)
+            #expect(result.answer != nil, "\(input) -> \(result)")
+        }
+    }
+
     /// The persistent process makes later calls cheaper than the first.
     @Test func warmLatency() async throws {
         for input in ["chi ha scritto i Promessi Sposi?", "apri Note e scrivi ciao", "meteo di Roma domani"] {

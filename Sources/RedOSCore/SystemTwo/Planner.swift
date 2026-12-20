@@ -53,9 +53,11 @@ public enum PlanError: Error, Equatable, LocalizedError {
 public struct ModelPlanner: Planning {
     public static let maxSteps = 6
     private let client: any ChatCompleting
+    private let workStyle: WorkStyle
 
-    public init(client: any ChatCompleting) {
+    public init(client: any ChatCompleting, workStyle: WorkStyle = .answer) {
         self.client = client
+        self.workStyle = workStyle
     }
 
     private struct Plan: Decodable {
@@ -73,7 +75,7 @@ public struct ModelPlanner: Planning {
     }
 
     /// Constant prompt over ~512 tokens: Gemma-style models then reuse the KV cache (~1 s saved).
-    static func systemPrompt(for registry: ActionRegistry) -> String {
+    static func systemPrompt(for registry: ActionRegistry, workStyle: WorkStyle = .answer) -> String {
         let catalog = registry.routable.map { action in
             let parameters = action.parameters
                 .map { "\($0.name)\(ArgumentExtractor.typeHint($0))\($0.isRequired ? "" : " optional")" }
@@ -81,7 +83,8 @@ public struct ModelPlanner: Planning {
             return "- \(action.id)(\(parameters)): \(action.summary)"
         }.joined(separator: "\n")
         return "You automate a Mac. Break the user's request into the shortest ordered list of these actions:\n"
-            + catalog + "\n" + guidance + "\n" + examples
+            + catalog + "\n" + guidance + "\n" + (workStyle == .answer ? answerRules : useTheMacRules) + "\n"
+            + examples + "\n" + (workStyle == .answer ? answerExamples : useTheMacExamples)
     }
 
     private static let guidance = """
@@ -94,6 +97,14 @@ public struct ModelPlanner: Planning {
         Reply with compact JSON only: {"steps":[{"action":"<id>","arguments":{"<parameter>":<value>}}]}
         If the request needs to look at the screen to decide what to press or fill (elements described
         by position, order or look, forms, several clicks inside an app), reply {"steps":[],"agent":true}.
+        Requests to draw, diagram, chart or visualize something (flows, architectures, timelines, org
+        charts, comparisons, data the user gives) reply {"steps":[],"diagram":"<what to draw, with all
+        names, steps and numbers from the request>"}. Asking to explain something with a diagram is a
+        diagram request too: the explanation comes with the diagram.
+        Never invent real-time facts.
+        """
+
+    private static let answerRules = """
         If the user asks a question or chats, or any part of the request needs something these actions
         cannot do, reply {"steps":[],"answer":"<a short answer in the user's language>"} (max 3 sentences).
         Answer stable general knowledge directly (definitions, history, books, classic films, science).
@@ -101,11 +112,19 @@ public struct ModelPlanner: Planning {
         sports results, recent or upcoming releases, schedules, who holds a role now, facts you are unsure
         of) need the web: reply {"steps":[],"research":"<web search query in the user's language>"}.
         Requests to see photos or pictures of someone or something also need the web (research).
-        Requests to draw, diagram, chart or visualize something (flows, architectures, timelines, org
-        charts, comparisons, data the user gives) reply {"steps":[],"diagram":"<what to draw, with all
-        names, steps and numbers from the request>"}. Asking to explain something with a diagram is a
-        diagram request too: the explanation comes with the diagram.
-        Never invent real-time facts.
+        """
+
+    /// The user wants RedOS to work on the Mac, not to answer from memory.
+    private static let useTheMacRules = """
+        The user wants you to work on their Mac to get to the answer, not to answer from memory.
+        If the user only greets, thanks or chats, or asks a calculation, reply
+        {"steps":[],"answer":"<a short reply in the user's language>"}.
+        Any other question (facts, definitions, how-to, news, weather, prices, photos, anything to find or check)
+        reply {"steps":[],"research":"<web search query in the user's language>"}: it is searched in the browser
+        on screen and the pages are read.
+        Tasks inside apps or websites that these actions cannot do in a few steps (writing or sending a message
+        in Slack, Teams or Mail, creating an event, editing a document, using a website) reply
+        {"steps":[],"agent":true}: they are done on screen, and sending or deleting is confirmed first.
         """
 
     private static let examples = """
@@ -118,8 +137,6 @@ public struct ModelPlanner: Planning {
         {"name":"Terminal"}},{"action":"scroll","arguments":{"direction":"down"}}]}
         "chiudi Slack e apri Teams" -> {"steps":[{"action":"app.quit","arguments":{"name":"Slack"}},\
         {"action":"app.open","arguments":{"name":"Microsoft Teams"}}]}
-        "manda un messaggio a Luca su Slack" -> {"steps":[],"answer":"Non posso ancora inviare \
-        messaggi, ma posso aprire Slack."}
         "press the Login button" -> {"steps":[{"action":"ui.press","arguments":{"target":"Login"}}]}
         "apri il primo menu" -> {"steps":[],"agent":true}
         "a chi è assegnata questa issue?" -> {"steps":[],"look":true}
@@ -132,7 +149,6 @@ public struct ModelPlanner: Planning {
         "quanto spazio libero ho sul disco?" -> {"steps":[{"action":"shell.run","arguments":\
         {"command":"df -h /"}}]}
         "quanto fa 12 per 12?" -> {"steps":[],"answer":"144."}
-        "chi ha scritto i Promessi Sposi?" -> {"steps":[],"answer":"Alessandro Manzoni."}
         "what's the weather in Rome?" -> {"steps":[],"research":"weather Rome"}
         "ultime notizie sull'Ucraina" -> {"steps":[],"research":"Ucraina notizie"}
         "disegna il flusso di login con password e 2FA" -> {"steps":[],"diagram":"Flusso di login: \
@@ -143,13 +159,27 @@ public struct ModelPlanner: Planning {
         "Spiegazione e diagramma del flusso OAuth"}
         "quando esce il prossimo film di Nolan?" -> {"steps":[],"research":\
         "prossimo film Christopher Nolan data di uscita"}
+        """
+
+    private static let answerExamples = """
+        "manda un messaggio a Luca su Slack" -> {"steps":[],"answer":"Non posso ancora inviare \
+        messaggi, ma posso aprire Slack."}
+        "chi ha scritto i Promessi Sposi?" -> {"steps":[],"answer":"Alessandro Manzoni."}
         "di cosa parla Inception?" -> {"steps":[],"answer":"Un ladro che ruba segreti nei sogni deve \
         invece impiantare un'idea nella mente di un erede: film di Christopher Nolan del 2010."}
         """
 
+    private static let useTheMacExamples = """
+        "manda un messaggio a Luca su Slack: arrivo tra 10 minuti" -> {"steps":[],"agent":true}
+        "chi ha scritto i Promessi Sposi?" -> {"steps":[],"research":"autore I Promessi Sposi"}
+        "di cosa parla Inception?" -> {"steps":[],"research":"Inception film trama"}
+        "come si crea un branch su GitHub?" -> {"steps":[],"research":"creare un branch GitHub"}
+        "grazie!" -> {"steps":[],"answer":"Di niente!"}
+        """
+
     public func plan(_ input: String, registry: ActionRegistry) async throws -> PlanResult {
         let response = try await client.chat(
-            [.system(Self.systemPrompt(for: registry)), .user(input)],
+            [.system(Self.systemPrompt(for: registry, workStyle: workStyle)), .user(input)],
             format: .string("json"),
             maxTokens: 512,
             topLogprobs: nil
