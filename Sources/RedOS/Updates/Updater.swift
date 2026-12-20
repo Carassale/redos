@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import RedOSCore
 import Sparkle
 
 /// Sparkle updates from the appcast in the GitHub repo; the beta channel is opt-in.
@@ -39,12 +40,27 @@ final class Updater {
     }
 
     func checkForUpdates() {
+        Timing.note("updates: check from \(controller.updater.feedURL?.absoluteString ?? "no feed URL")")
         controller.checkForUpdates(nil)
     }
 }
 
+/// Also writes how each check ended in `timing.log`: Sparkle's own messages are only in the system log, which
+/// needs admin rights to read.
 private final class ChannelDelegate: NSObject, SPUUpdaterDelegate {
     func allowedChannels(for updater: SPUUpdater) -> Set<String> {
         UserDefaults.standard.bool(forKey: Updater.betaKey) ? ["beta"] : []
+    }
+
+    func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) {
+        Timing.note("updates: feed loaded, \(appcast.items.count) items")
+    }
+
+    func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) {
+        Timing.note("updates: no update · " + ErrorReport.describe(error))
+    }
+
+    func updater(_ updater: SPUUpdater, didAbortWithError error: any Error) {
+        Timing.note("updates: failed · " + ErrorReport.describe(error))
     }
 }
