@@ -12,7 +12,8 @@ import RedOSCore
 //   [--system-two M]                evaluate the System Two planner with Ollama model M instead
 //   [--screen]                      print what the agent sees in the frontmost app (Accessibility needed)
 //   [--agent]                       with --jev-url: the screen agent's Jev steps on eval/agent.jsonl
-//   [--agent-models]                JSON agent vs line agent with --model (Ollama) or --openai-url URL
+//   [--agent-models]                JSON agent vs line agent with --model (Ollama), --openai-url URL or
+//                                   --copilot PATH (Copilot CLI; it does not stream, so times include its turn)
 //                                   (key from OPENAI_API_KEY) on eval/agent.jsonl
 //   [--bench]                       the streaming pipeline's own costs on this Mac, no model needed
 
@@ -136,7 +137,10 @@ if CommandLine.arguments.contains("--bench") {
     exit(0)
 }
 if CommandLine.arguments.contains("--agent-models") {
-    let client: any ChatCompleting = option("--openai-url").flatMap(URL.init(string:)).map {
+    let copilot: (any ChatCompleting)? = option("--copilot").map {
+        CopilotACPClient(executable: URL(filePath: $0), model: model)
+    }
+    let client: any ChatCompleting = copilot ?? option("--openai-url").flatMap(URL.init(string:)).map {
         OpenAICompatibleClient(
             service: "eval", baseURL: $0, apiKey: ProcessInfo.processInfo.environment["OPENAI_API_KEY"] ?? "",
             model: model

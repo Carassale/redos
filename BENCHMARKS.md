@@ -13,6 +13,7 @@ make eval                                                 # System One on eval/c
 make eval-jev                                             # Jev kinds, actions and screen steps (JEV_API_KEY)
 swift run -c release RedOSEval --agent-models --model gemma4:e4b-it-qat    # JSON vs line agent, Ollama
 swift run -c release RedOSEval --agent-models --openai-url URL --model M   # same, OpenAI-compatible
+swift run -c release RedOSEval --agent-models --copilot "$(command -v copilot)" --model claude-haiku-5.5
 swift run -c release RedOSEval --bench                    # the pipeline's own costs, no model needed
 ```
 
@@ -83,11 +84,19 @@ ask first.
 | --- | --- | --- |
 | JSON agent, gemma4:e4b-it-qat (before) | 7/24 (29.2%) | 0.51–0.64 / 0.61–0.74 s |
 | Line agent, gemma4:e4b-it-qat (after) | 12/24 (50.0%) | 0.27–0.29 / 0.52–0.56 s |
+| JSON agent, claude-haiku-5.5 via Copilot (before) | 12–13/24 (50.0–54.2%) | 1.22–1.59 / 2.48–2.89 s † |
+| Line agent, claude-haiku-5.5 via Copilot (after) | 21/24 (87.5%) | 1.15–1.71 / 2.43–2.94 s † |
 
 Three runs on 20 December 2026 (Ollama 0.40.24): the right first steps were the same in every run, the times
 are the range across runs. With the same small local model, the line agent starts its first step about twice
 as soon and gets 5 more of the 24 moments right. Half of the first steps are still wrong with this model:
 hard screen tasks go better with a cloud assistant.
+
+With Claude Haiku 5.5 (three runs through the Copilot CLI, 20 December 2026) the line agent gets 21 of 24
+first steps right in every run, against 12–13 for the JSON agent. † The Copilot CLI hands back the whole reply
+at once, so these times include its own turn and show no streaming gain: they are not the model's time to
+first token, and the line agent's speed advantage only shows with providers that stream (Ollama, OpenAI,
+Anthropic, Gemini).
 | Jev steps (`make eval-jev`, before = after: Jev is unchanged) | *not measured: no Jev key on the measuring Mac* | |
 
 The streaming gain is the time between the first complete line and the end of the reply: it grows with
@@ -96,7 +105,10 @@ here.
 
 ## RedOS and Freefall
 
-There is no side-by-side measurement: Freefall was never run on these 24 moments, and Freefall publishes no
-numbers for them. The line grammar and the "run a step as soon as its line is complete" idea come from
-Freefall, so with the same model the two should start their first step in about the same time, but that is
-an expectation, not a result.
+There is no side-by-side measurement: Freefall was never run on these 24 moments. Freefall's own
+BENCHMARKS.md (run of 15 December 2026) reports whole tasks on its 10 fixture tasks: 26/30 (87%) with
+claude-haiku-5.5 or gpt-6-luna, median 3.4–3.8 s per task. Here, with the same claude-haiku-5.5, RedOS's line
+agent gets 21/24 (87.5%) first steps right. The two numbers measure different things on different tasks (a
+whole task there, the first step here), so they say the two agents are in the same range with the same model,
+not that one is better. The line grammar and the "run a step as soon as its line is complete" idea come from
+Freefall.
