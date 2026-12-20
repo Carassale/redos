@@ -3,7 +3,8 @@
 The numbers here were measured, and each one says where. A cell marked *not measured* is empty because the
 model it needs was not available on the measuring Mac. We left it blank rather than guess.
 
-Measuring Mac: Apple M6, 24 GB, macOS 27.3, Command Line Tools only (Swift 6.4.2), December 2026.
+Measuring Mac: Apple M6, 24 GB, macOS 27.3, Command Line Tools only (Swift 6.4.2), December 2026. Models
+through Ollama 0.40.24 on the same Mac (20 December 2026).
 
 ## How to reproduce
 
@@ -66,16 +67,36 @@ left out of the routable catalog. The numbers below are the last runs saved in `
 | --- | --- | --- | --- |
 | 2026-10-12 10:15 (105 commands) | 96/105 (91.4%) | 0.264 / 0.314 s | 0.472 / 0.733 s |
 | 2026-10-12 00:26 (105 commands) | 91/105 (86.7%) | 0.239 / 0.285 s | 0.433 / 0.678 s |
-| this branch | *not measured: Ollama not installed on the measuring Mac* | | |
+| 2026-12-20 15:02 (105 commands, Ollama 0.40.24) | 91/105 (86.7%) | 0.06 / 0.08 s | 0.14 / 0.29 s |
+
+Same accuracy as the 00:26 run in October, about four times faster (newer Mac and Ollama). The December run
+also reports what the app does with the fast path and the fixes around the model: **99/105 (94.3%)** right
+with valid arguments, arguments right in 66/69 (95.7%), whole decision with arguments p50 0.20 s, p95 0.36 s.
+
+With the minimum probability at 0.5, 7 of the 25 requests that should not run a single action would run
+one; at 0.85 (what Priority: Accuracy uses) 4, and at 0.9 1. None of them is a dangerous action: those always
+ask first.
 
 ## Screen agent (eval/agent.jsonl, 24 moments)
 
 | Agent | Right first step | First step p50 / p95 |
 | --- | --- | --- |
-| JSON agent, gemma4:e4b-it-qat (before) | *not measured* | *not measured* |
-| Line agent, gemma4:e4b-it-qat (after) | *not measured* | *not measured* |
+| JSON agent, gemma4:e4b-it-qat (before) | 7/24 (29.2%) | 0.51–0.64 / 0.61–0.74 s |
+| Line agent, gemma4:e4b-it-qat (after) | 12/24 (50.0%) | 0.27–0.29 / 0.52–0.56 s |
+
+Three runs on 20 December 2026 (Ollama 0.40.24): the right first steps were the same in every run, the times
+are the range across runs. With the same small local model, the line agent starts its first step about twice
+as soon and gets 5 more of the 24 moments right. Half of the first steps are still wrong with this model:
+hard screen tasks go better with a cloud assistant.
 | Jev steps (`make eval-jev`, before = after: Jev is unchanged) | *not measured: no Jev key on the measuring Mac* | |
 
-The streaming gain is the time between the first complete line and the end of the reply. Its size depends
-on the model's token rate and on how many steps it writes per turn, so it is not estimated here. Run the
-commands above on a Mac with Ollama (or with a Jev key) to fill in these rows.
+The streaming gain is the time between the first complete line and the end of the reply: it grows with
+slower models and with replies that write more steps per turn. Cloud assistants and Jev are not measured
+here.
+
+## RedOS and Freefall
+
+There is no side-by-side measurement: Freefall was never run on these 24 moments, and Freefall publishes no
+numbers for them. The line grammar and the "run a step as soon as its line is complete" idea come from
+Freefall, so with the same model the two should start their first step in about the same time, but that is
+an expectation, not a result.
