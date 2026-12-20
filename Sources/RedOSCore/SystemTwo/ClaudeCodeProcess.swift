@@ -24,16 +24,22 @@ enum ClaudeCodeProcess {
         }
     }
 
+    private struct Call: Sendable {
+        let executable: URL
+        let arguments: [String]
+        let input: Data
+        let timeout: Duration
+    }
+
     static func stream(
         executable: URL, arguments: [String], input: Data, timeout: Duration
     ) -> AsyncThrowingStream<String, any Error> {
         AsyncThrowingStream { continuation in
             let box = Box()
+            let call = Call(executable: executable, arguments: arguments, input: input, timeout: timeout)
             let task = Task {
                 do {
-                    try await run(box, executable: executable, arguments: arguments, input: input, timeout: timeout) {
-                        continuation.yield($0)
-                    }
+                    try await run(box, call) { continuation.yield($0) }
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)
@@ -59,17 +65,15 @@ enum ClaudeCodeProcess {
     }
 
     /// Starts the process and hands it the request; returns its stdout and stderr.
-    private static func launch(
-        _ box: Box, executable: URL, arguments: [String], input: Data
-    ) throws -> (output: FileHandle, errors: FileHandle) {
+    private static func launch(_ box: Box, _ call: Call) throws -> (output: FileHandle, errors: FileHandle) {
         let process = box.process
-        process.executableURL = executable
-        process.arguments = arguments
+        process.executableURL = call.executable
+        process.arguments = call.arguments
         // An empty working directory: no project instructions or files are in reach.
         let directory = FileManager.default.temporaryDirectory.appending(path: "redos-claude")
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         process.currentDirectoryURL = directory
-        process.environment = environment(executable: executable)
+        process.environment = environment(executable: call.executable)
         let stdin = Pipe()
         let stdout = Pipe()
         let stderr = Pipe()
@@ -83,6 +87,7 @@ enum ClaudeCodeProcess {
         }
         // Writing blocks once the pipe is full (images), so it happens off the Swift concurrency threads.
         let writer = stdin.fileHandleForWriting
+        let input = call.input
         DispatchQueue.global().async {
             try? writer.write(contentsOf: input)
             try? writer.close()
@@ -90,11 +95,9 @@ enum ClaudeCodeProcess {
         return (stdout.fileHandleForReading, stderr.fileHandleForReading)
     }
 
-    private static func run(
-        _ box: Box, executable: URL, arguments: [String], input: Data, timeout: Duration,
-        onText: @escaping @Sendable (String) -> Void
-    ) async throws {
-        let (output, errorHandle) = try launch(box, executable: executable, arguments: arguments, input: input)
+    private static func run(_ box: Box, _ call: Call, onText: @escaping @Sendable (String) -> Void) async throws {
+        let (output, errorHandle) = try launch(box, call)
+        let timeout = call.timeout
         let errors = Task.detached { errorHandle.readDataToEndOfFile() }
         let watchdog = DispatchWorkItem {
             box.timedOut = true
