@@ -29,6 +29,7 @@ struct AppSettings: Equatable {
     var systemTwoProvider: SystemTwoProvider
     var systemTwoModel: String
     var copilotPath: String
+    var claudePath: String
     /// System Two stays on this Mac whatever the provider.
     var offlineOnly: Bool
     /// Cloud requests per day before switching to the local model; 0 = no limit.
@@ -86,6 +87,7 @@ struct AppSettings: Equatable {
             ?? (fresh ? .demo : .ollama)
         systemTwoModel = defaults.string(forKey: "systemTwo.model") ?? systemTwoProvider.defaultModel
         copilotPath = defaults.string(forKey: "systemTwo.copilotPath") ?? ""
+        claudePath = defaults.string(forKey: "systemTwo.claudePath") ?? ""
         offlineOnly = defaults.bool(forKey: "systemTwo.offlineOnly")
         dailyCloudLimit = defaults.integer(forKey: "systemTwo.dailyLimit")
         prefersAccuracy = defaults.object(forKey: "routing.prefersAccuracy") as? Bool ?? true
@@ -125,6 +127,7 @@ struct AppSettings: Equatable {
         defaults.set(systemTwoProvider.rawValue, forKey: "systemTwo.provider")
         defaults.set(systemTwoModel, forKey: "systemTwo.model")
         defaults.set(copilotPath, forKey: "systemTwo.copilotPath")
+        defaults.set(claudePath, forKey: "systemTwo.claudePath")
         defaults.set(offlineOnly, forKey: "systemTwo.offlineOnly")
         defaults.set(dailyCloudLimit, forKey: "systemTwo.dailyLimit")
         defaults.set(prefersAccuracy, forKey: "routing.prefersAccuracy")
@@ -154,7 +157,8 @@ struct AppSettings: Equatable {
             provider: systemTwoProvider,
             model: systemTwoModel,
             apiKey: apiKey ?? Keychain.secret(for: systemTwoProvider.rawValue),
-            copilotPath: copilotPath
+            copilotPath: copilotPath,
+            claudePath: claudePath
         )
     }
 }

@@ -34,7 +34,16 @@ extension Readiness {
                 settingsURL: nil
             ))
         }
-        if provider.hasCLI == false {
+        if provider.hasCLI == false, provider.id == SystemTwoProvider.claudeCode.rawValue {
+            issues.append(Issue(
+                id: "provider.claude",
+                message: String(localized: "The Claude Code CLI was not found."),
+                fix: String(localized: """
+                    Run “curl -fsSL https://claude.ai/install.sh | bash”, then “claude” once to sign in.
+                    """),
+                settingsURL: nil
+            ))
+        } else if provider.hasCLI == false {
             issues.append(Issue(
                 id: "provider.copilot",
                 message: String(localized: "The GitHub Copilot CLI was not found."),

@@ -3,6 +3,8 @@ import Foundation
 public enum SystemTwoProvider: String, CaseIterable, Identifiable, Sendable {
     case ollama
     case copilot
+    /// Claude through the user's Claude Code CLI and claude.ai subscription.
+    case claudeCode = "claude-code"
     case openAI = "openai"
     case anthropic
     case gemini
@@ -15,6 +17,7 @@ public enum SystemTwoProvider: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .ollama: "Ollama (local, offline)"
         case .copilot: "GitHub Copilot (CLI)"
+        case .claudeCode: String(localized: "Claude (your subscription, Claude Code CLI)")
         case .openAI: "OpenAI"
         case .anthropic: "Anthropic Claude"
         case .gemini: "Google Gemini"
@@ -25,7 +28,7 @@ public enum SystemTwoProvider: String, CaseIterable, Identifiable, Sendable {
     public var needsAPIKey: Bool {
         switch self {
         case .openAI, .anthropic, .gemini: true
-        case .ollama, .copilot, .demo: false
+        case .ollama, .copilot, .claudeCode, .demo: false
         }
     }
 
@@ -34,6 +37,7 @@ public enum SystemTwoProvider: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .ollama: "gemma4:e4b-it-qat"
         case .copilot: "claude-haiku-5.5"
+        case .claudeCode: "haiku"
         case .openAI: "gpt-5.4-mini"
         case .anthropic: "claude-haiku-4-5"
         case .gemini: "gemini-3.8-flash"
@@ -47,19 +51,25 @@ public struct SystemTwoConfiguration: Sendable, Equatable {
     public var model: String
     public var apiKey: String?
     public var copilotPath: String?
+    public var claudePath: String?
 
-    public init(provider: SystemTwoProvider, model: String, apiKey: String? = nil, copilotPath: String? = nil) {
+    public init(
+        provider: SystemTwoProvider, model: String, apiKey: String? = nil, copilotPath: String? = nil,
+        claudePath: String? = nil
+    ) {
         self.provider = provider
         self.model = model
         self.apiKey = apiKey
         self.copilotPath = copilotPath
+        self.claudePath = claudePath
     }
 
     public var displayName: String {
         "\(provider.displayName) · \(model)"
     }
 
-    /// `reasoningEffort` applies to Copilot only (e.g. "low" for long, well-specified outputs like diagrams).
+    /// `reasoningEffort` applies to Copilot and Claude Code only (e.g. "low" for long, well-specified outputs like
+    /// diagrams).
     public func client(reasoningEffort: String? = nil) throws -> any ChatCompleting & ModelListing {
         if provider.needsAPIKey, apiKey?.isEmpty ?? true {
             throw ProviderError.missingAPIKey(provider.displayName)
@@ -77,6 +87,13 @@ public struct SystemTwoConfiguration: Sendable, Equatable {
             return CopilotACPClient(
                 executable: URL(filePath: copilotPath), model: model, reasoningEffort: reasoningEffort
             )
+        case .claudeCode:
+            guard let claudePath, FileManager.default.isExecutableFile(atPath: claudePath) else {
+                throw ProviderError.commandFailed(
+                    String(localized: "Claude Code CLI not found. Set its path in Settings.")
+                )
+            }
+            return ClaudeCodeClient(executable: URL(filePath: claudePath), model: model, effort: reasoningEffort)
         case .openAI:
             return OpenAICompatibleClient(
                 service: "OpenAI", baseURL: URL(string: "https://api.openai.com/v1")!, apiKey: key, model: model

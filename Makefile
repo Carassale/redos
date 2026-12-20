@@ -31,7 +31,7 @@ export SDKROOT ?= $(CLT_SDK)
 endif
 endif
 
-.PHONY: all build app sign run install release publish test test-live test-live-copilot eval eval-jev lint format clean cert models ollama-tune doctor run-macos14
+.PHONY: all build app sign run install release publish test test-live test-live-copilot test-live-claude eval eval-jev lint format clean cert models ollama-tune doctor run-macos14
 
 all: app
 
@@ -125,6 +125,12 @@ COPILOT_MODEL ?= claude-haiku-5.5
 test-live-copilot:
 	REDOS_COPILOT_PATH="$$(zsh -ilc 'command -v copilot' 2>/dev/null | tail -1)" REDOS_COPILOT_MODEL=$(COPILOT_MODEL) \
 		swift test $(TEST_FLAGS) --filter LiveCopilotTests
+
+# System Two through the Claude Code CLI (uses your claude.ai subscription).
+CLAUDE_MODEL ?= haiku
+test-live-claude:
+	REDOS_CLAUDE_PATH="$$(zsh -ilc 'command -v claude' 2>/dev/null | tail -1)" REDOS_CLAUDE_MODEL=$(CLAUDE_MODEL) \
+		swift test $(TEST_FLAGS) --filter LiveClaudeCodeTests
 
 models:
 	ollama pull $(SYSTEM_ONE_MODEL)

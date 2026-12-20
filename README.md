@@ -57,7 +57,7 @@ changes something asks first, and a kill switch stops everything at once.
 - **Fast and local first**: a deterministic fast path and a small local model (Ollama, *System One*)
   handle everyday commands offline in about a second.
 - **AI provider of your choice** (*System Two*) for questions and multi-step tasks: Ollama (local),
-  GitHub Copilot, OpenAI, Anthropic Claude or Google Gemini.
+  Claude with your claude.ai subscription, GitHub Copilot, OpenAI, Anthropic Claude or Google Gemini.
 - **Screen questions**: “what does this page say about pricing?”, “summarize this email” —
   answered by reading the frontmost window, never by acting on it.
 - **Screen agent**: tasks like “open the second result” look at the screen, act, and repeat. Each step runs as
@@ -108,7 +108,7 @@ Freefall was a reference for the line grammar and the agent modes.
 | Memory | 16 GB or more for the local models (developed on 24 GB) |
 | Disk | ~10 GB for the local models (optional with a cloud provider) |
 | Local models | [Ollama](https://ollama.com) (installed from the Setup checklist) |
-| Assistant (optional) | a GitHub Copilot subscription or an OpenAI / Anthropic / Gemini API key |
+| Assistant (optional) | a Claude (Pro or Max) or GitHub Copilot subscription, or an OpenAI / Anthropic / Gemini API key |
 
 ## Installation
 
@@ -181,6 +181,7 @@ elements with the companion cursor. It needs no Accessibility and no Screen Reco
    |---|---|---|
    | Demo | nothing | hand-written answers and agent lines, to try RedOS; no network |
    | Ollama | Ollama and a model | everything stays on the Mac; slower and less accurate on hard tasks |
+   | Claude (your subscription) | Claude Pro or Max, Claude Code (`curl -fsSL https://claude.ai/install.sh \| bash`), run `claude` once to sign in | one `claude -p` per call, no tools, MCP, settings or saved sessions, ~2 s per call with `haiku`; no API key, use counts against your plan's limits; *Detect* finds the CLI |
    | GitHub Copilot | Copilot subscription, `npm install -g @github/copilot`, run `copilot` once to sign in | persistent `copilot --acp` process, ~1–2 s per call; *Detect* finds the CLI |
    | OpenAI | [API key](https://platform.openai.com/api-keys) | key stored in the Keychain |
    | Anthropic Claude | [API key](https://console.anthropic.com/settings/keys) | key stored in the Keychain |
@@ -528,7 +529,7 @@ silence (1–3 s, default 1.5 s) that ends a hands-free dictation.
 | Commands RedOS knows by heart, calculations, conversions | no model | always on |
 | Deciding in about a second whether a free-form command can run right away | **Fast decisions**: *Commands* on Ollama (~6 GB) or Jev in the cloud | optional |
 | Reading names, numbers and text from that command | *Parameters* on Ollama (~4 GB) | with fast decisions |
-| Questions, plans, screen tasks, research, diagrams, call notes | the **assistant**: Demo, Ollama, Copilot, OpenAI, Anthropic or Gemini | the one choice |
+| Questions, plans, screen tasks, research, diagrams, call notes | the **assistant**: Demo, Ollama, Claude (subscription), Copilot, OpenAI, Anthropic or Gemini | the one choice |
 | Speech to text | Apple's on-device model, or **Whisper** large-v3 turbo (WhisperKit, ~630 MB) | downloaded once |
 | “Hey Red” | three small Core ML models inside the app | included |
 
@@ -620,6 +621,7 @@ says in plain words what is missing and which System Settings page to open. It c
 |---|---|
 | “Ollama is not reachable” | Settings > Setup > *Start* (or `brew services start ollama`) |
 | A model is missing | Settings > Models > *Download* next to it |
+| Claude Code not found | `curl -fsSL https://claude.ai/install.sh \| bash`, run `claude` once to sign in, then *Detect* |
 | Copilot not found | `npm install -g @github/copilot`, run `copilot` once to sign in, then *Detect* |
 | Commands do nothing in other apps | grant Accessibility (Settings > Setup); builds from source must be signed with the `make cert` identity, or macOS forgets the permission |
 | Screen questions return nothing | grant Screen Recording and Accessibility, then restart RedOS |
@@ -657,6 +659,7 @@ eval/             evaluation datasets
 | `make ollama-tune` | 2 cache slots per model in Ollama (faster) |
 | `make test-live` | routing tests against the real local models |
 | `make test-live-copilot COPILOT_MODEL=claude-haiku-5.5` | System Two tests through Copilot |
+| `make test-live-claude CLAUDE_MODEL=haiku` | System Two tests through Claude Code and your subscription |
 | `make eval` | accuracy, safety and latency on `eval/commands.jsonl` (`EVAL_FLAGS="--dataset eval/holdout.jsonl"`, `--system-two M`) |
 | `make eval-jev` | request kinds (`eval/intents.jsonl`) and actions through Jev (Codiv by default; key from `JEV_API_KEY` or the Keychain) |
 | `swift run -c release RedOSEval --agent-models --model M` | JSON agent vs line agent on `eval/agent.jsonl` (Ollama, or `--openai-url URL`) |
