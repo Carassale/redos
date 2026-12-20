@@ -55,7 +55,9 @@ extension CommandPanelController {
     func runAgent(_ task: String) async {
         let mode = model.agentMode
         let hooks = agentHooks()
-        await run(task) { [engine] in await engine.runAgent(task, mode: mode, hooks: hooks, onStep: $0) }
+        // A browser task adds instructions for the agent after the user's words: the HUD shows only those.
+        let title = task.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? task
+        await run(title) { [engine] in await engine.runAgent(task, mode: mode, hooks: hooks, onStep: $0) }
         hud.companion.hide(after: mode == .guide ? .seconds(8) : .zero)
     }
 

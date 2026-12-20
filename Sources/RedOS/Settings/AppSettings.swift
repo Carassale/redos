@@ -1,5 +1,6 @@
 import Foundation
 import RedOSCore
+import RedOSVoice
 
 extension AgentMode {
     static let defaultsKey = "agent.mode"
@@ -34,6 +35,8 @@ struct AppSettings: Equatable {
     var dailyCloudLimit: Int
     /// Plans and the screen agent use System Two, and System One acts only when very sure.
     var prefersAccuracy: Bool
+    /// Answer from the assistant, or work on the Mac (browser, apps) to get to the answer.
+    var workStyle: WorkStyle
     /// The screen agent and screen questions may send an image of the frontmost window to System Two.
     var seesScreen: Bool
     /// The screen agent writes one command per line and each runs as soon as it is written; off: the previous
@@ -51,6 +54,12 @@ struct AppSettings: Equatable {
     var speaksAnswers: Bool
     /// After a spoken request the microphone stays open for a follow-up.
     var keepsListening: Bool
+    /// Apple's speech model or Whisper, both on this Mac.
+    var speechEngine: SpeechEngine
+    /// Names and terms the speech model should spell right, separated by commas.
+    var vocabulary: String
+    /// Seconds of silence that end a hands-free dictation.
+    var dictationPause: Double
     var wakeWordEnabled: Bool
     /// Minimum wake word score: lower hears more, but also triggers by mistake more often.
     var wakeWordThreshold: Double
@@ -80,6 +89,7 @@ struct AppSettings: Equatable {
         offlineOnly = defaults.bool(forKey: "systemTwo.offlineOnly")
         dailyCloudLimit = defaults.integer(forKey: "systemTwo.dailyLimit")
         prefersAccuracy = defaults.object(forKey: "routing.prefersAccuracy") as? Bool ?? true
+        workStyle = defaults.string(forKey: "routing.workStyle").flatMap(WorkStyle.init) ?? .answer
         seesScreen = defaults.bool(forKey: "agent.screenshots")
         agentStreams = defaults.object(forKey: "agent.streams") as? Bool ?? true
         agentMode = defaults.string(forKey: AgentMode.defaultsKey).flatMap(AgentMode.init) ?? .standard
@@ -90,6 +100,9 @@ struct AppSettings: Equatable {
         voiceLocale = defaults.string(forKey: "voice.locale") ?? Self.defaultVoiceLocale
         speaksAnswers = defaults.object(forKey: "voice.speaksAnswers") as? Bool ?? true
         keepsListening = defaults.object(forKey: "voice.conversation") as? Bool ?? true
+        speechEngine = defaults.string(forKey: "voice.engine").flatMap(SpeechEngine.init) ?? .system
+        vocabulary = defaults.string(forKey: "voice.vocabulary") ?? ""
+        dictationPause = defaults.object(forKey: "voice.pause") as? Double ?? 1.5
         wakeWordEnabled = defaults.bool(forKey: "voice.wakeWord")
         wakeWordThreshold = defaults.object(forKey: "voice.wakeWordThreshold") as? Double ?? 0.5
         mcpServerEnabled = defaults.bool(forKey: "mcp.server")
@@ -115,6 +128,7 @@ struct AppSettings: Equatable {
         defaults.set(offlineOnly, forKey: "systemTwo.offlineOnly")
         defaults.set(dailyCloudLimit, forKey: "systemTwo.dailyLimit")
         defaults.set(prefersAccuracy, forKey: "routing.prefersAccuracy")
+        defaults.set(workStyle.rawValue, forKey: "routing.workStyle")
         defaults.set(seesScreen, forKey: "agent.screenshots")
         defaults.set(agentStreams, forKey: "agent.streams")
         defaults.set(agentMode.rawValue, forKey: AgentMode.defaultsKey)
@@ -125,6 +139,9 @@ struct AppSettings: Equatable {
         defaults.set(voiceLocale, forKey: "voice.locale")
         defaults.set(speaksAnswers, forKey: "voice.speaksAnswers")
         defaults.set(keepsListening, forKey: "voice.conversation")
+        defaults.set(speechEngine.rawValue, forKey: "voice.engine")
+        defaults.set(vocabulary, forKey: "voice.vocabulary")
+        defaults.set(dictationPause, forKey: "voice.pause")
         defaults.set(wakeWordEnabled, forKey: "voice.wakeWord")
         defaults.set(wakeWordThreshold, forKey: "voice.wakeWordThreshold")
         defaults.set(mcpServerEnabled, forKey: "mcp.server")

@@ -36,6 +36,7 @@ extension CommandPanelController {
             transcript: { [listener] in listener.transcript },
             isSpeaking: { [speaker] in speaker.isSpeaking },
             endsOnPause: handsFree || followUp,
+            pause: voice.pause,
             isComplete: { [weak self] text in await self?.startsEarly(on: text) ?? false },
             onPause: { [weak self] heard in
                 guard let self else { return }

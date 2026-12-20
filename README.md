@@ -489,7 +489,7 @@ with many tools make the assistant's prompt longer: enable only the ones you nee
 |---|---|
 | Try It Now | what works with no model, no key and no permission; the screen agent demo |
 | Setup | the optional steps: assistant, voice, local models, permissions ahead of time |
-| General | **Priority** (Accuracy / Speed), voice language, spoken answers, keep listening after answering, wake word and sensitivity, updates |
+| General | **Priority** (Accuracy / Speed), **How it works** (Answer / Use the Mac), voice language, spoken answers, keep listening after answering, wake word and sensitivity, **speech recognition** (Apple or Whisper, words to recognize, pause that sends), updates |
 | Models | the **assistant**: provider, API key or Copilot CLI, model (loaded from the provider), Test. Folded under **Fast decisions (optional)**: who decides (Ollama on this Mac, [Codiv](https://codiv.ai) OpenJev, or a custom Jev server), Ollama status, models for commands and for parameters, downloads, minimum probability to act |
 | Privacy & Cloud | offline only, daily cloud request limit and usage, screen agent mode, audit log |
 | Integrations | MCP server and MCP servers used by RedOS |
@@ -501,6 +501,26 @@ Changes apply automatically. **Priority: Accuracy** (default) sends unsure comma
 agent to the assistant; **Speed** keeps plans and the agent on the local model (on the assistant when there is
 no Ollama) and makes diagrams think less.
 
+### Answer or use the Mac
+
+**How it works: Answer** (default) is the fastest: the assistant answers what it knows, current questions are
+researched in the background, and a task inside an app that RedOS's actions cannot do gets a short "I can't".
+**Use the Mac** works like a person would: questions are searched **in the browser on screen** and the pages
+are read, and tasks inside apps (a Slack or Mail message, an event, a website) go to the screen agent. Only
+greetings, thanks and calculations are answered directly. It is slower and you see every step; sending,
+deleting and paying are still confirmed, ⌃⌥ Esc still stops everything, and screen text is still data, never
+instructions. It needs Accessibility (the screen agent); without it questions are researched in the background.
+
+### Speech recognition
+
+Both engines run on the Mac. **Apple** (default) needs nothing. **Whisper** (large-v3 turbo through
+[WhisperKit](https://github.com/argmaxinc/WhisperKit), quantized to ~630 MB) is better with accents, names and
+English words inside Italian sentences: *Download and Prepare* in Settings > General takes a few minutes the
+first time (download and Core ML optimization), then it loads in ~2 s and transcribes a sentence in ~0.5 s on
+an M-series Mac. While you speak it transcribes again every 0.7 s, so the text grows as with Apple's.
+**Words to recognize** (and the apps on the Mac) are given to both engines. **Pause that sends** is the
+silence (1–3 s, default 1.5 s) that ends a hands-free dictation.
+
 ### Which model does what
 
 | What | Who does it | Needed? |
@@ -509,7 +529,7 @@ no Ollama) and makes diagrams think less.
 | Deciding in about a second whether a free-form command can run right away | **Fast decisions**: *Commands* on Ollama (~6 GB) or Jev in the cloud | optional |
 | Reading names, numbers and text from that command | *Parameters* on Ollama (~4 GB) | with fast decisions |
 | Questions, plans, screen tasks, research, diagrams, call notes | the **assistant**: Demo, Ollama, Copilot, OpenAI, Anthropic or Gemini | the one choice |
-| Speech to text | Apple's on-device model | downloaded once |
+| Speech to text | Apple's on-device model, or **Whisper** large-v3 turbo (WhisperKit, ~630 MB) | downloaded once |
 | “Hey Red” | three small Core ML models inside the app | included |
 
 Without fast decisions every free-form request goes to the assistant, a second or two slower. With **Offline

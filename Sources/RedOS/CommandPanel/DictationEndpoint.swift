@@ -1,6 +1,6 @@
 import RedOSCore
 
-/// Ends hands-free dictation when the speaker pauses: 1.5 s without new words, 6 s without any (counted once
+/// Ends hands-free dictation when the speaker pauses: `pause` (1.5 s by default) without new words, 6 s without any (counted once
 /// RedOS stops talking), 20 s after the first word at most. With `isComplete`, it also ends early, while the user
 /// may still be talking, once a partial has been still for 0.35 s and is a whole request (see `EarlyStartGate`).
 @MainActor
@@ -15,6 +15,7 @@ final class DictationEndpoint {
         transcript: @escaping @MainActor () -> String,
         isSpeaking: @escaping @MainActor () -> Bool = { false },
         endsOnPause: Bool = true,
+        pause: Duration = .seconds(1.5),
         isComplete: (@MainActor (String) async -> Bool)? = nil,
         onPause: @escaping @MainActor (_ heard: Bool) -> Void
     ) {
@@ -41,7 +42,7 @@ final class DictationEndpoint {
                 guard endsOnPause else { continue }
                 let quiet = now - changed
                 let tooLong = firstWord.map { now - $0 > .seconds(20) } ?? false
-                if quiet > (heard.isEmpty ? .seconds(6) : .seconds(1.5)) || tooLong {
+                if quiet > (heard.isEmpty ? .seconds(6) : pause) || tooLong {
                     guard !Task.isCancelled else { return }
                     cancel()
                     onPause(!heard.isEmpty)

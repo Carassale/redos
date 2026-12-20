@@ -3,6 +3,7 @@ import Carbon.HIToolbox
 import Observation
 import RedOSActions
 import RedOSCore
+import RedOSVoice
 import RedOSWakeWord
 
 @MainActor
@@ -107,7 +108,9 @@ final class AppController {
         Task { await writer.preload() }
         let voice = VoiceSettings(
             locale: Locale(identifier: settings.voiceLocale), speaksAnswers: settings.speaksAnswers,
-            keepsListening: settings.keepsListening
+            keepsListening: settings.keepsListening, speechEngine: settings.speechEngine,
+            vocabulary: SpeechVocabulary.terms(custom: settings.vocabulary),
+            pause: .milliseconds(Int(settings.dictationPause * 1000))
         )
         let web = WebTools(locale: settings.voiceLocale)
         notes.client = writer
@@ -116,15 +119,15 @@ final class AppController {
         commandPanel.update(
             engine: CommandEngine(
                 registry: ActionRegistry(SystemActions.all + mcpActions), router: router,
-                planner: ModelPlanner(client: thinker),
-                assistant: ModelPlanner(client: writer),
+                planner: ModelPlanner(client: thinker, workStyle: settings.workStyle),
+                assistant: ModelPlanner(client: writer, workStyle: settings.workStyle),
                 agent: screenAgent(settings, thinker: thinker),
                 observer: AccessibilityObserver(seesScreen: settings.seesScreen),
                 routines: routines, memory: memory, conversation: conversation, writer: writer,
                 web: web, researcher: ResearchAgent(client: writer, tools: web), designer: designer,
                 corrector: correctionClassifier(settings, local: ollama),
                 behaviors: behaviors, persona: settings.persona.instructions(custom: settings.customPersona),
-                meetings: notes.store,
+                meetings: notes.store, workStyle: settings.workStyle,
                 audit: FileAuditLog()
             ),
             voice: voice

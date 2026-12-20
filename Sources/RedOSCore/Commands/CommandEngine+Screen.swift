@@ -68,14 +68,23 @@ extension CommandEngine {
 
     /// A request kind recognized by Jev goes straight to its handler, skipping the planner; without the
     /// handler (e.g. no screen reading, no researcher) System Two decides as usual.
+    /// A question for the web: searched in the browser on screen with `.useTheMac` (when the agent can see the
+    /// screen), researched in the background otherwise. Nil when neither is available.
+    func research(_ input: String, query: String) -> Resolution? {
+        if workStyle == .useTheMac, agent != nil, observer != nil {
+            return .agent(WorkStyle.browserTask(input, query: query))
+        }
+        return researcher == nil ? nil : .research(input, query: query)
+    }
+
     func resolveKind(of input: String, _ decision: RouteDecision, confidence: Double) async -> Resolution {
         switch decision {
         case .screenQuestion:
             if let resolution = await resolveLook(input) { return resolution }
         case .screenTask where agent != nil && observer != nil:
             return .agent(input)
-        case .research where researcher != nil:
-            return .research(input, query: "")
+        case .research where research(input, query: "") != nil:
+            return research(input, query: "") ?? .unrecognized
         case .diagram where designer != nil:
             return .diagram(input, description: input)
         case .lookUp(let requests, _):

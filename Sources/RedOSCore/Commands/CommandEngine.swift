@@ -60,6 +60,9 @@ public struct CommandEngine: Sendable {
     let persona: String?
     /// Saved call minutes: emailed, turned into reminders, asked about.
     let meetings: MeetingStore?
+    /// `.useTheMac`: questions are searched in the browser on screen by the agent instead of researched in the
+    /// background.
+    let workStyle: WorkStyle
     private let permissions: any PermissionChecking
     private let audit: any AuditLogging
 
@@ -87,6 +90,7 @@ public struct CommandEngine: Sendable {
         behaviors: BehaviorStore? = nil,
         persona: String? = nil,
         meetings: MeetingStore? = nil,
+        workStyle: WorkStyle = .answer,
         permissions: any PermissionChecking = SystemPermissionChecker(),
         audit: any AuditLogging
     ) {
@@ -109,6 +113,7 @@ public struct CommandEngine: Sendable {
         self.behaviors = behaviors
         self.persona = persona
         self.meetings = meetings
+        self.workStyle = workStyle
         self.permissions = permissions
         self.audit = audit
     }
@@ -197,8 +202,8 @@ public struct CommandEngine: Sendable {
             if result.needsScreen, agent != nil, observer != nil {
                 return .agent(input)
             }
-            if let query = result.research, researcher != nil {
-                return .research(input, query: query)
+            if let query = result.research, let resolution = research(input, query: query) {
+                return resolution
             }
             if let description = result.diagram, designer != nil {
                 return .diagram(input, description: description)
