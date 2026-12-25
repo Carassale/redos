@@ -52,7 +52,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' build/RedOS.app/Contents/Info.plist)" = 14.0
           ditto -c -k --keepParent build/RedOS.app RedOS-ci.zip
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: RedOS-ci
           path: RedOS-ci.zip
